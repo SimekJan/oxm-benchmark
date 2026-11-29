@@ -190,17 +190,17 @@ sequenceDiagram
     R->>B: Initialize with resolved connection settings
     B->>D: Connect and validate where supported
     loop Each selected query
+        R->>B: Open context and bind parameters
         opt Warm-up enabled
-            R->>B: Open context, run once, close, discard timing
+            R->>B: Invoke query once
+            R->>R: Discard warm-up result
         end
         loop numberOfRuns
-            R->>B: Open context and run timed invocation
-            B->>D: Execute query and materialize result
-            R->>R: Record duration and result information
-            R->>B: Close context
+            R->>B: Invoke query
+            R->>R: Discard result
         end
+        R->>B: Close context
     end
-    R->>R: Write reports and exit
 ```
 
 The runner creates a JUnit dynamic test for each discovered query and each configured database entry, plus tests for

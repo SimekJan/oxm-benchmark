@@ -118,7 +118,8 @@ public final class BenchmarkTests {
                             id -> backends.get(database.backend())
                                 .createContextFactory(database.connection(), mappedClasses));
                         try (var context = factory.open()) {
-                            execute(query, config.paramsFile(), context.value());
+                            execute(prepare(query, config.paramsFile()), context.value(),
+                                config.numberOfRuns(), config.warmup());
                         }
                     } catch (Throwable failure) {
                         throw new AssertionError("Query failed: " + query.getClass().getName(), failure);
@@ -126,9 +127,14 @@ public final class BenchmarkTests {
                 }));
     }
 
-    private <C, P> void execute(Query<C, P> query, Path paramsFile, Object context) {
-        PreparedQuery<C, P> prepared = prepare(query, paramsFile);
-        prepared.query().run(query.contextType().cast(context), prepared.params());
+    <C, P> void execute(PreparedQuery<C, P> prepared, Object context, int numberOfRuns, boolean warmup) {
+        C typedContext = prepared.query().contextType().cast(context);
+        if (warmup) {
+            prepared.query().run(typedContext, prepared.params());
+        }
+        for (int run = 0; run < numberOfRuns; run++) {
+            prepared.query().run(typedContext, prepared.params());
+        }
     }
 
     <C, P> PreparedQuery<C, P> prepare(Query<C, P> query, Path paramsFile) {
