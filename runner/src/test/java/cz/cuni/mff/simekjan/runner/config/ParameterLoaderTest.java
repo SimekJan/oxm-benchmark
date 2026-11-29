@@ -1,13 +1,13 @@
 package cz.cuni.mff.simekjan.runner.config;
 
-import cz.cuni.mff.simekjan.example.northwind.hibernate.queries.Query01_select_indexed;
-import cz.cuni.mff.simekjan.example.northwind.hibernate.queries.Query02_select_non_indexed;
-import cz.cuni.mff.simekjan.example.northwind.hibernate.queries.Query03_range_query_indexed;
-import cz.cuni.mff.simekjan.example.northwind.hibernate.queries.Query04_range_query_non_indexed;
-import cz.cuni.mff.simekjan.example.northwind.params.Q1_Params;
-import cz.cuni.mff.simekjan.example.northwind.params.Q2_Params;
-import cz.cuni.mff.simekjan.example.northwind.params.Q3_Params;
-import cz.cuni.mff.simekjan.example.northwind.params.Q4_Params;
+import queries.northwind.hibernate.queries.Query01_select_indexed;
+import queries.northwind.hibernate.queries.Query02_select_non_indexed;
+import queries.northwind.hibernate.queries.Query03_range_query_indexed;
+import queries.northwind.hibernate.queries.Query04_range_query_non_indexed;
+import queries.northwind.params.Q1_Params;
+import queries.northwind.params.Q2_Params;
+import queries.northwind.params.Q3_Params;
+import queries.northwind.params.Q4_Params;
 import cz.cuni.mff.simekjan.runner.api.NoParams;
 import cz.cuni.mff.simekjan.runner.api.Query;
 import org.junit.jupiter.api.Test;
@@ -65,7 +65,7 @@ class ParameterLoaderTest {
 
     @Test
     void rejectsInvalidMappings() throws IOException {
-        for (String yaml : new String[] {
+        for (String yaml : new String[]{
             "", "- Q1\n", "Q1: 42\n", "Q1:\n  employeeId: 42\nQ1:\n  employeeId: 43\n",
             "Q1:\n  employeeId: 42\n  employeeId: 43\n",
             "Q1:\n  employeeId: 42\n---\nQ1:\n  employeeId: 43\n",
@@ -78,7 +78,7 @@ class ParameterLoaderTest {
 
     @Test
     void rejectsMissingNullUnknownAndInvalidFields() throws IOException {
-        for (String yaml : new String[] {
+        for (String yaml : new String[]{
             "Q1: {}\n", "Q1:\n  employeeId: null\n", "Q1:\n  employeeId: 42\n  extra: 1\n",
             "Q1:\n  employeeId: wrong\n", "Q1:\n  employeeId: 42.5\n",
             "Q1:\n  employeeId: '42'\n", "Q1:\n  employeeId: 9223372036854775808\n"
@@ -90,7 +90,7 @@ class ParameterLoaderTest {
 
     @Test
     void rejectsInvalidDateAndCharacter() throws IOException {
-        for (String yaml : new String[] {
+        for (String yaml : new String[]{
             "Q1:\n  date: invalid\n  letter: S\n", "Q1:\n  date: 2026-10-01\n  letter: Steve\n"
         }) {
             Path file = write(yaml);

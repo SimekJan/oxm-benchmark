@@ -1,9 +1,10 @@
 package cz.cuni.mff.simekjan.runner.execution;
 
-import cz.cuni.mff.simekjan.example.northwind.hibernate.queries.Query01_select_indexed;
-import cz.cuni.mff.simekjan.example.northwind.hibernate.queries.Query07_join_indexed;
-import cz.cuni.mff.simekjan.example.northwind.params.Q1_Params;
+import queries.northwind.hibernate.queries.Query01_select_indexed;
+import queries.northwind.hibernate.queries.Query07_join_indexed;
+import queries.northwind.params.Q1_Params;
 import cz.cuni.mff.simekjan.runner.api.NoParams;
+import cz.cuni.mff.simekjan.runner.api.Query;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -38,5 +39,63 @@ class BenchmarkTestsTest {
 
         assertEquals("Q7", prepared.query().id());
         assertEquals(new NoParams(), prepared.params());
+    }
+
+    @Test
+    void runsWarmupOnceBeforeConfiguredMeasuredRuns() {
+        var query = new InvocationCountingQuery();
+        var params = new NoParams();
+
+        benchmark.execute(new BenchmarkTests.PreparedQuery<>(query, params), "context", 3, true);
+
+        assertEquals(4, query.invocations);
+        assertEquals("context", query.lastContext);
+        assertEquals(params, query.lastParams);
+    }
+
+    @Test
+    void skipsWarmupAndRunsConfiguredMeasuredRuns() {
+        var query = new InvocationCountingQuery();
+        var params = new NoParams();
+
+        benchmark.execute(new BenchmarkTests.PreparedQuery<>(query, params), "context", 3, false);
+
+        assertEquals(3, query.invocations);
+        assertEquals("context", query.lastContext);
+        assertEquals(params, query.lastParams);
+    }
+
+    private static final class InvocationCountingQuery implements Query<String, NoParams> {
+        private int invocations;
+        private String lastContext;
+        private NoParams lastParams;
+
+        @Override
+        public String id() {
+            return "counting";
+        }
+
+        @Override
+        public Class<NoParams> parameterType() {
+            return NoParams.class;
+        }
+
+        @Override
+        public Class<String> contextType() {
+            return String.class;
+        }
+
+        @Override
+        public boolean isOrdered() {
+            return false;
+        }
+
+        @Override
+        public Object run(String context, NoParams params) {
+            invocations++;
+            lastContext = context;
+            lastParams = params;
+            return null;
+        }
     }
 }
