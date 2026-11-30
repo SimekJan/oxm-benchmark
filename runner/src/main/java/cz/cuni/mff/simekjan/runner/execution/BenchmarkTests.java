@@ -1,5 +1,6 @@
 package cz.cuni.mff.simekjan.runner.execution;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import cz.cuni.mff.simekjan.runner.api.Query;
 import cz.cuni.mff.simekjan.runner.backend.BackendRegistry;
 import cz.cuni.mff.simekjan.runner.config.ParameterLoader;
@@ -17,11 +18,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.parallel.Execution;
 import org.junit.jupiter.api.parallel.ExecutionMode;
 
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.LongSupplier;
 import java.util.stream.Stream;
 
 /**
@@ -35,6 +39,8 @@ public final class BenchmarkTests {
     private RegistrationRegistry registry;
     private final BackendRegistry backends = new BackendRegistry();
     private final Map<String, ContextFactory> contextFactories = new LinkedHashMap<>();
+    private final List<Measurement> measurements = new ArrayList<>();
+    private Path outputDir;
 
     /**
      * Creates one benchmark case for each registered query.
@@ -45,6 +51,7 @@ public final class BenchmarkTests {
     @TestFactory
     public Stream<DynamicTest> queries(Path configFile) {
         RunnerConfig config = new RunnerConfigLoader().load(configFile);
+        outputDir = config.outputDir();
         registry = new RegistrationRegistry(config.sourceDir());
         return queries(config, registry);
     }
@@ -74,12 +81,26 @@ public final class BenchmarkTests {
                 failure.addSuppressed(e);
             }
         }
+        try {
+            if (outputDir != null) {
+                Files.createDirectories(outputDir);
+                new ObjectMapper().writerWithDefaultPrettyPrinter()
+                    .writeValue(outputDir.resolve("timings.json").toFile(), new TimingReport(measurements));
+            }
+        } catch (Exception e) {
+            if (failure == null) {
+                failure = e;
+            } else {
+                failure.addSuppressed(e);
+            }
+        }
         if (failure != null) {
             throw failure;
         }
     }
 
     Stream<DynamicTest> queries(RunnerConfig config, RegistrationRegistry registry) {
+        outputDir = config.outputDir();
         if (config.databases().isEmpty()) {
             throw new IllegalArgumentException("No runner database entries configured");
         }
@@ -118,7 +139,7 @@ public final class BenchmarkTests {
                             id -> backends.get(database.backend())
                                 .createContextFactory(database.connection(), mappedClasses));
                         try (var context = factory.open()) {
-                            execute(prepare(query, config.paramsFile()), context.value(),
+                            execute(database, prepare(query, config.paramsFile()), context.value(),
                                 config.numberOfRuns(), config.warmup());
                         }
                     } catch (Throwable failure) {
@@ -127,13 +148,28 @@ public final class BenchmarkTests {
                 }));
     }
 
-    <C, P> void execute(PreparedQuery<C, P> prepared, Object context, int numberOfRuns, boolean warmup) {
+    <C, P> void execute(RunnerConfig.Database database, PreparedQuery<C, P> prepared, Object context,
+                        int numberOfRuns, boolean warmup) {
+        execute(database, prepared, context, numberOfRuns, warmup, System::nanoTime);
+    }
+
+    <C, P> void execute(RunnerConfig.Database database, PreparedQuery<C, P> prepared, Object context,
+                        int numberOfRuns, boolean warmup, LongSupplier nanoTime) {
         C typedContext = prepared.query().contextType().cast(context);
         if (warmup) {
             prepared.query().run(typedContext, prepared.params());
         }
+        Measurement measurement = null;
         for (int run = 0; run < numberOfRuns; run++) {
+            long start = nanoTime.getAsLong();
             prepared.query().run(typedContext, prepared.params());
+            long durationNanos = nanoTime.getAsLong() - start;
+            if (measurement == null) {
+                measurement = new Measurement(database.id(), database.database(), database.backend(),
+                    prepared.query().id(), prepared.query().getClass().getName(), new ArrayList<>());
+                measurements.add(measurement);
+            }
+            measurement.durationsNanos().add(durationNanos);
         }
     }
 
@@ -143,5 +179,12 @@ public final class BenchmarkTests {
     }
 
     record PreparedQuery<C, P>(Query<C, P> query, P params) {
+    }
+
+    record TimingReport(List<Measurement> measurements) {
+    }
+
+    record Measurement(String databaseId, String database, String backend, String queryId, String queryClass,
+                       List<Long> durationsNanos) {
     }
 }

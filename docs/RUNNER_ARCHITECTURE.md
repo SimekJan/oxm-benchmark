@@ -197,7 +197,7 @@ sequenceDiagram
         end
         loop numberOfRuns
             R->>B: Invoke query
-            R->>R: Discard result
+            R->>R: Record duration and discard result
         end
         R->>B: Close context
     end
@@ -212,18 +212,31 @@ Fresh contexts reduce context-level cache carry-over but do not clear database, 
 
 ## Results
 
-The runner prints loaded query class names and a JUnit summary with failures to the console. It writes `result.json`,
-`junit.xml` and `run.log`, with backend and database entry, query ID, repetition, status, duration, result information
-and errors. Backend-specific metrics remain
-separate from comparable measurements.
+The runner prints loaded query class names and a JUnit summary with failures to the console. At the end of execution,
+it writes `timings.json` under `outputDir`, creating the directory if needed. The `measurements` array contains one
+entry per database and query with successful measured invocations, with `databaseId`, `database`, `backend`, `queryId`,
+`queryClass`, and `durationsNanos`: an array of durations in repetition order (the first value is repetition 1).
+Durations use a monotonic clock around the query's `run` method only;
+warmup, parameter loading, context creation and cleanup are excluded. Completed measurements are written even if
+another invocation fails; failed invocations have no duration entry, and failures remain visible in the JUnit summary.
+An output write failure also fails the run. The file is replaced on each run.
 
-Cross-backend result comparison uses a shared canonical projection format. Unordered results are sorted
-before hashing, preserving duplicates; ordered results retain their order. Backend-specific entity hashes are
-not automatically comparable.
+```json
+{
+  "measurements": [
+    {
+      "databaseId": "pg-hibernate",
+      "database": "postgres",
+      "backend": "hibernate",
+      "queryId": "Q1",
+      "queryClass": "queries.example.Query1",
+      "durationsNanos": [15000, 12000]
+    }
+  ]
+}
+```
 
-The runner records and exposes query results for reporting and comparison, but it does not currently verify
-their correctness or assert that results match expected values across backends. Correctness checking is out
-of scope for the current architecture and could be added as a future expansion.
+Query return values are discarded; the runner does not currently compare or verify their correctness.
 
 ## Runtime
 

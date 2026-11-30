@@ -101,3 +101,6 @@ From the repository root, set `PG_PASSWORD` and run the packaged application wit
 The optional configuration path defaults to `CONFIG_FILE` or `runner/runner-config.yaml`. Paths inside the
 configuration are relative to the working directory. The Hibernate backend creates a session factory using the
 configured JDBC connection and discovered entities; the runner opens a session and executes each query.
+After the run, `runner.outputDir/timings.json` contains one duration in nanoseconds for each successful measured
+query invocation, grouped by database and query in execution order. Warmup, parameter binding, and context creation
+and cleanup are excluded. Results from successful invocations are retained even if another query fails.
