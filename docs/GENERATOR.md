@@ -2,64 +2,69 @@
 
 Vocabulary:
 - DataBatch: A batch of data generated for a table.
-- Item: either a table or a relationship between tables.
-- ItemBatch: A batch of items forming one step in ordered graph of generation process.
+- RowBatch: A range of rows for one table, such as 10,000 rows.
+- IdGenerationHelper: Helper that returns deterministic IDs for the same input and run context.
+- RunContext: Shared generation context for one run (for now: `runSeed` and relationship info).
+- Relationship info: Relationship metadata used together with `runSeed` to keep ID generation stable.
 
 ## Architecture
 
-- Tables are generated in batches based on order decided using directional graph.
+- Each table is divided into row batches. All batches for all tables are submitted together to a shared worker pool and processed concurrently, up to the pool's capacity. Generation does not wait for one table or batch to finish before scheduling the others. The worker-pool implementation and sizing are not prescribed here.
+- A deterministic ID helper is used during generation so multiple parts of the app can compute the same ID at the same time (including parallel execution), as long as they use the same context and method inputs.
+- The helper method takes:
+  - `tableName`
+  - `columnName`
+  - `tableSize`
+- The helper also reads run-level context:
+  - `runSeed`
+  - relationship info
 
 - Methods are called repeatedly to create the dataset:
-  - table data are generated in batches to avoid running out of memory
-  - batches of data forms whole generated files (tables) 
-  - files create item batches (generations) 
-  - generations creates the whole dataset.
+  - table data are generated in row batches to avoid running out of memory
+  - completed row batches make up the table's generated file
+  - generation is complete when all table batches have finished
 
 ```mermaid
 flowchart TD
     subgraph GENERATOR["DatasetGenerator"]
-        GENERATE([".generate(dataset, format)"])
-        GENERATE_ITEM_BATCH([".generateItemBatch()"])
-        GENERATE_ITEM([".generateNextItem()"])
-        
-        GENERATE_TABLE([".generateTable()"])
-        GENERATE_RELATIONSHIP([".generateRelationship()"])
-        GENERATE_TABLE_BATCH([".generateTableBatch()"])
-        GENERATE_RELATIONSHIP_BATCH([".generateRelationshipBatch()"])
-            
-        GENERATE -->|"Generate one batch"| GENERATE_ITEM_BATCH
-        GENERATE_ITEM_BATCH -->|"Generate one item"| GENERATE_ITEM
-        GENERATE_ITEM -->|"Generate table"| GENERATE_TABLE
-        GENERATE_ITEM -->|"Generate relationship"| GENERATE_RELATIONSHIP
-        GENERATE_TABLE -->|"Batch tables"| GENERATE_TABLE_BATCH
-        GENERATE_RELATIONSHIP -->|"Batch relationship"| GENERATE_RELATIONSHIP_BATCH        
+        GENERATE([".generate(dataset,<br/>format, runContext)"])
+        PARTITION(["Partition every table<br/>into row batches"])
+        SUBMIT(["Submit all table-batch<br/>tasks together"])
+        GENERATE_BATCH(["Generate one table<br/>row batch"])
+
+        GENERATE --> PARTITION
+        PARTITION --> SUBMIT
     end
-    
+
+    subgraph WORKERS["Shared worker pool"]
+        POOL["Run submitted tasks<br/>concurrently up to pool<br/>capacity"]
+    end
+
+    SUBMIT --> POOL
+    POOL --> GENERATE_BATCH
+
+    subgraph ID_HELPER["IdGenerator (deterministic)"]
+        INIT_CTX([".initialize(runSeed,<br/>relationshipInfo)"])
+        GET_ID([".getId(tableName,<br/>columnName,<br/>tableSize)"])
+
+        INIT_CTX --> GET_ID
+    end
+
     subgraph DATA_EXPORTER["DataExporter - Implementations"]
         WRITE([".write(filename, data)"])
     end
-    
-    subgraph ORDERER["DataGeneratorOrderer"]
-        ORDER([".decideOrder(dataset)"])
-        GRAPH["Relationship dependencies"]
-        NEXT([".nextItemBatch()"])
-        
-        ORDER -->|"Creates Graph"| GRAPH
-        GRAPH -->|"Uses data"| NEXT
-    end
 
-    GENERATE -->|"Issues creation"| ORDER
-    GENERATE_ITEM_BATCH -->|"Requests next batch"| NEXT
-    GENERATE_TABLE_BATCH -->|"Sends data for export"| WRITE
-    GENERATE_RELATIONSHIP_BATCH -->|"Sends data for export"| WRITE
+    GENERATE -->|"Provides run context"| INIT_CTX
+    GENERATE_BATCH -->|"Requests deterministic IDs"| GET_ID
+    GENERATE_BATCH -->|"Writes completed batch"| WRITE
 
-    WRITE -->|"Writes to a file"| FILE["Generated File"]
+    WRITE -->|"Writes table output"| FILE["Generated table file"]
 
     classDef generator fill: #111111, stroke: #2563EB
     classDef exporter fill: #111111, stroke: #25c01f
-    classDef orderer fill: #111111, stroke: #d90606, stroke-width: 1.5px
+    classDef idhelper fill: #111111, stroke: #f59e0b, stroke-width: 1.5px
 
-    class GENERATE,GENERATE_ITEM_BATCH,GENERATE_ITEM,GENERATE_TABLE,GENERATE_RELATIONSHIP,GENERATE_TABLE_BATCH,GENERATE_RELATIONSHIP_BATCH generator
+    class GENERATE,PARTITION,SUBMIT,GENERATE_BATCH,POOL generator
     class WRITE exporter
-    class ORDER,GRAPH,NEXT orderer
+    class INIT_CTX,GET_ID idhelper
 ```
