@@ -5,48 +5,39 @@ import cz.cuni.mff.simekjan.application.dataset.DatasetEntity;
 import cz.cuni.mff.simekjan.application.relationship.RelationshipEntity;
 import cz.cuni.mff.simekjan.application.table.TableEntity;
 import cz.cuni.mff.simekjan.generator.exporter.DataExporter;
-import cz.cuni.mff.simekjan.generator.orderer.DataGeneratorOrderer;
-import cz.cuni.mff.simekjan.generator.reader.DataReader;
 import cz.cuni.mff.simekjan.model.ColumnDatatype;
-import cz.cuni.mff.simekjan.model.GenerateBenchmarkCommand;
-import org.jspecify.annotations.Nullable;
-import org.springframework.beans.factory.annotation.Autowired;
+import cz.cuni.mff.simekjan.model.GenerateBenchmarkCommand.FormatsEnum;
+import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.SplittableRandom;
 import java.util.UUID;
 
 import static cz.cuni.mff.simekjan.model.RelationshipType.*;
 
 /**
  * Generates records from dataset metadata and coordinates their serialization.
+ * Every table is split into row batches; all batches are generated concurrently by a shared worker pool.
  */
 @Service
 public class DatasetGenerator {
 
     private static final int BATCH_SIZE = 1000;
+    private static final long SEED = 42L;
 
-    private final Map<GenerateBenchmarkCommand.FormatsEnum, DataExporter> exporters;
-    private final Map<GenerateBenchmarkCommand.FormatsEnum, DataReader> readers;
-    private final DataGeneratorOrderer orderer = new DataGeneratorOrderer();
-    private final DataProvider dataProvider = new DataProvider(42L);
+    private final Map<FormatsEnum, DataExporter> exporters;
+    private final GeneratorWorkerPool pool;
 
-    public DatasetGenerator(List<DataExporter> exporters) {
-        this(exporters, List.of());
-    }
-
-    @Autowired
-    public DatasetGenerator(List<DataExporter> exporters, List<DataReader> readers) {
-        Map<GenerateBenchmarkCommand.FormatsEnum, DataExporter> exportersByFormat =
-            new EnumMap<>(GenerateBenchmarkCommand.FormatsEnum.class);
+    public DatasetGenerator(List<DataExporter> exporters, GeneratorWorkerPool pool) {
+        Map<FormatsEnum, DataExporter> exportersByFormat =
+            new EnumMap<>(FormatsEnum.class);
         for (DataExporter exporter : exporters) {
             DataExporter previous = exportersByFormat.putIfAbsent(exporter.getFormat(), exporter);
             if (previous != null) {
@@ -54,14 +45,7 @@ public class DatasetGenerator {
             }
         }
         this.exporters = Map.copyOf(exportersByFormat);
-        Map<GenerateBenchmarkCommand.FormatsEnum, DataReader> readersByFormat =
-            new EnumMap<>(GenerateBenchmarkCommand.FormatsEnum.class);
-        for (DataReader reader : readers) {
-            if (readersByFormat.putIfAbsent(reader.getFormat(), reader) != null) {
-                throw new IllegalStateException("Multiple data readers registered for " + reader.getFormat());
-            }
-        }
-        this.readers = Map.copyOf(readersByFormat);
+        this.pool = pool;
     }
 
     /**
@@ -70,13 +54,13 @@ public class DatasetGenerator {
      * @param dataset The dataset metadata to generate records for.
      * @param formats The serialization formats to use.
      */
-    public void generate(DatasetEntity dataset, List<GenerateBenchmarkCommand.FormatsEnum> formats) {
+    public void generate(DatasetEntity dataset, List<FormatsEnum> formats) {
 
         if (formats.isEmpty()) {
             throw new IllegalArgumentException("No formats specified for data export");
         }
 
-        List<DataExporter> exporters = formats.stream()
+        List<DataExporter> selectedExporters = formats.stream()
             .map(format -> {
                 DataExporter exporter = this.exporters.get(format);
                 if (exporter == null) {
@@ -86,281 +70,170 @@ public class DatasetGenerator {
             })
             .toList();
 
-        // TODO: remove when more readers are implemented, currently only CSV is supported for reading dependencies
-        if (!readers.containsKey(GenerateBenchmarkCommand.FormatsEnum.CSV)) {
-            throw new IllegalStateException("No CSV data reader registered for table dependencies");
+        IdGenerator idGenerator = new IdGenerator(SEED, dataset.getTables().stream()
+            .map(table -> new IdGenerator.Table(table.getName(), rowCount(table)))
+            .toList());
+
+        // Entities are read only here; tasks receive plain copies and never touch JPA entities.
+        List<Runnable> tasks = new ArrayList<>();
+        for (TableEntity table : dataset.getTables()) {
+            tasks.addAll(createTableTasks(table, dataset, selectedExporters, idGenerator));
         }
 
-        // Analyze the dataset and Relationships and construct a directed graph for generation order
-        orderer.decideOrder(dataset);
-
-        // Generate by epochs (item batches), based on fulfilled dependencies
-        while (orderer.hasNextItemBatch()) {
-            generateItemBatch(exporters, dataset);
-        }
-    }
-
-    /**
-     * Generates all items (tables and relationships) in a batch (tables possible to generate at once)
-     */
-    private void generateItemBatch(List<DataExporter> exporters, DatasetEntity dataset) {
-
-        System.out.println("Generating next item batch:");
-
-        // TODO: These items are possible to generate in parallel due to being independent of each other
-        for (UUID itemId : orderer.nextItemBatch()) {
-            generateNextItem(itemId, exporters, dataset);
-        }
-    }
-
-    /**
-     * Generates next table to be exported (either value table or relationship table)
-     *
-     * @param itemId    The ID of the item (table or relationship) to generate.
-     * @param exporters The list of data exporters to write the generated data to.
-     * @param dataset   The dataset entity containing the tables and relationships.
-     */
-    private void generateNextItem(UUID itemId, List<DataExporter> exporters, DatasetEntity dataset) {
-
-        TableEntity table = dataset.getTables().stream()
-            .filter(t -> t.getId().equals(itemId))
-            .findFirst()
-            .orElse(null);
-
-        if (table != null) {
-
-            System.out.println("Generating next table: " + table.getName());
-
-            // Get dependencies from relationships and corresponding tables
-            List<RelationshipEntity> dependencies = dataset.getRelationships().stream()
-                .filter(r ->
-                    !Objects.equals(r.getSourceColumn().getTable().getId(), r.getTargetColumn().getTable().getId())
-                        && ((r.getRelationshipType() == ONE_TO_MANY && r.getTargetColumn().getTable().equals(table)) ||
-                        (r.getRelationshipType() == MANY_TO_ONE && r.getSourceColumn().getTable().equals(table))))
-                .toList();
-
-            generateTable(table, exporters, dependencies);
-            return;
-        }
-
-        RelationshipEntity relationship = dataset.getRelationships().stream()
-            .filter(r -> r.getRelationshipType() != MANY_TO_ONE && r.getRelationshipType() != ONE_TO_MANY)
-            .filter(r -> r.getId().equals(itemId))
-            .findFirst()
-            .orElse(null);
-
-        if (relationship != null) {
-
-            System.out.println("Generating next relationship: " + relationship.getName());
-
-            generateRelationship(relationship, exporters);
-        }
-    }
-
-    /**
-     * Generates all rows for a given table in batches and writes them to the specified exporters.
-     *
-     * @param table        The table entity to generate data for.
-     * @param exporters    The list of data exporters to write the generated data to.
-     * @param dependencies The list of relationship dependencies for the table.
-     */
-    private void generateTable(TableEntity table, List<DataExporter> exporters, List<RelationshipEntity> dependencies) {
-
-        List<TableDependency> tableDependencies = new ArrayList<>();
-        for (RelationshipEntity relationship : dependencies) {
-            ColumnEntity dependent = relationship.getRelationshipType() == ONE_TO_MANY
-                ? relationship.getTargetColumn() : relationship.getSourceColumn();
-            ColumnEntity referenced = relationship.getRelationshipType() == ONE_TO_MANY
-                ? relationship.getSourceColumn() : relationship.getTargetColumn();
-            if (!table.getColumns().contains(dependent)) {
-                throw new IllegalStateException("Relationship " + relationship.getName() + " references a missing column");
+        for (RelationshipEntity relationship : dataset.getRelationships()) {
+            if (relationship.getRelationshipType() == ONE_TO_ONE) {
+                // TODO: one-to-one relationships are not generated yet
+            } else if (relationship.getRelationshipType() == MANY_TO_MANY) {
+                // TODO: many-to-many relationships have only general distribution defined
             }
-            if (tableDependencies.stream().anyMatch(dependency -> dependency.dependent().equals(dependent))) {
-                throw new IllegalStateException("Multiple dependencies for column " + dependent.getName());
+        }
+
+        pool.runAll(tasks);
+    }
+
+    private static int rowCount(TableEntity table) {
+        return table.getNumberOfRows() == null ? 0 : table.getNumberOfRows();
+    }
+
+    /**
+     * Splits a table into row batches and creates one generation task per batch.
+     */
+    private List<Runnable> createTableTasks(TableEntity table, DatasetEntity dataset,
+                                            List<DataExporter> exporters, IdGenerator idGenerator) {
+        List<ColumnSpec> columns = createColumnSpecs(table, dataset);
+        int totalRows = rowCount(table);
+
+        List<Runnable> tasks = new ArrayList<>();
+        int batchNumber = 0;
+        for (int firstRow = 0; firstRow < totalRows; firstRow += BATCH_SIZE) {
+            int batchRows = Math.min(BATCH_SIZE, totalRows - firstRow);
+            tasks.add(new BatchTask(table.getName(), batchNumber++, firstRow, batchRows, columns, exporters, idGenerator));
+        }
+        return tasks;
+    }
+
+    private static List<ColumnSpec> createColumnSpecs(TableEntity table, DatasetEntity dataset) {
+        // Only many-to-one (and its inverse one-to-many) foreign keys are supported for now.
+        Map<ColumnEntity, ColumnEntity> foreignKeys = createForeignKeys(table, dataset);
+
+        List<ColumnSpec> specs = new ArrayList<>();
+        for (ColumnEntity column : table.getColumns()) {
+            ColumnEntity referenced = foreignKeys.get(column);
+            if (referenced != null) {
+                int referencedRows = rowCount(referenced.getTable());
+                if (rowCount(table) > 0 && referencedRows <= 0) {
+                    throw new IllegalStateException("No referenced rows for column " + column.getName());
+                }
+                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.FOREIGN_KEY,
+                    referenced.getTable().getName(), referencedRows));
+            } else if (column.isPartOfKey()) {
+                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.OWN_ID, null, 0));
+            } else {
+                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.VALUE, null, 0));
+            }
+        }
+        return specs;
+    }
+
+    private static @NonNull Map<ColumnEntity, ColumnEntity> createForeignKeys(TableEntity table, DatasetEntity dataset) {
+        Map<ColumnEntity, ColumnEntity> foreignKeys = new HashMap<>();
+        for (RelationshipEntity relationship : dataset.getRelationships()) {
+            ColumnEntity dependent;
+            ColumnEntity referenced;
+            if (relationship.getRelationshipType() == MANY_TO_ONE) {
+                dependent = relationship.getSourceColumn();
+                referenced = relationship.getTargetColumn();
+            } else if (relationship.getRelationshipType() == ONE_TO_MANY) {
+                dependent = relationship.getTargetColumn();
+                referenced = relationship.getSourceColumn();
+            } else {
+                continue;
+            }
+            if (!dependent.getTable().equals(table)) {
+                continue;
             }
             if (dependent.getDatatype() != referenced.getDatatype()) {
                 throw new IllegalStateException("Mismatched column types in relationship " + relationship.getName());
             }
-            Integer referencedRows = getReferencedRows(table, relationship, referenced);
-            tableDependencies.add(new TableDependency(dependent, referenced, referencedRows));
-        }
-
-        int rowsRemaining = table.getNumberOfRows();
-        int rowsGenerated = 0;
-        while (rowsRemaining > 0) {
-            int batchSize = Math.min(BATCH_SIZE, rowsRemaining);
-            Map<ColumnEntity, List<Object>> dependencyValues = new HashMap<>();
-            for (TableDependency dependency : tableDependencies) {
-                dependencyValues.put(dependency.dependent(),
-                    readDependencyBatch(dependency, rowsGenerated, batchSize, table.getNumberOfRows()));
+            if (foreignKeys.put(dependent, referenced) != null) {
+                throw new IllegalStateException("Multiple dependencies for column " + dependent.getName());
             }
-            generateTableBatch(table, batchSize, exporters, dependencyValues);
-            rowsRemaining -= batchSize;
-            rowsGenerated += batchSize;
         }
+        return foreignKeys;
     }
 
-    private static @Nullable Integer getReferencedRows(TableEntity table, RelationshipEntity relationship, ColumnEntity referenced) {
-        Integer referencedRows = referenced.getTable().getNumberOfRows();
-        if (table.getNumberOfRows() > 0 && (referencedRows == null || referencedRows <= 0)) {
-            throw new IllegalStateException("No referenced rows for relationship " + relationship.getName());
-        }
-        if (referencedRows != null && referencedRows > table.getNumberOfRows()) {
-            throw new IllegalStateException("More referenced rows than dependent rows for relationship "
-                + relationship.getName());
-        }
-        return referencedRows;
+    /**
+     * Placeholder selection of the referenced row for a foreign key (many-to-one): a uniformly random row
+     * of the referenced table. To be replaced by a distribution-aware strategy in the future.
+     */
+    static long pickReferencedRow(SplittableRandom random, long referencedRows) {
+        return random.nextLong(referencedRows);
     }
 
-    private record TableDependency(ColumnEntity dependent, ColumnEntity referenced, Integer referencedRows) {
+    private static Object idValue(long id, ColumnDatatype datatype) {
+        return switch (datatype) {
+            case INTEGER -> Math.toIntExact(id);
+            case STRING -> Long.toString(id);
+            default -> throw new IllegalStateException("Unsupported datatype for ID column: " + datatype);
+        };
     }
 
-    private List<Object> readDependencyBatch(TableDependency dependency, int startRow, int batchSize, int totalRows) {
-        // TODO: resolve only using CSV reader
-        DataReader reader = readers.get(GenerateBenchmarkCommand.FormatsEnum.CSV);
-        ColumnEntity referenced = dependency.referenced();
-        long firstIndex = (long) startRow * dependency.referencedRows() / totalRows;
-        long lastIndex = ((long) startRow + batchSize - 1) * dependency.referencedRows() / totalRows;
-        int count = Math.toIntExact(lastIndex - firstIndex + 1);
-        List<String> referencedValues;
-        try {
-            referencedValues = reader.readColumn(referenced.getTable().getName(), referenced.getName(), firstIndex, count);
-        } catch (IOException e) {
-            throw new UncheckedIOException("Failed to read column '" + referenced.getName()
-                + "' from table '" + referenced.getTable().getName() + "'", e);
-        }
-        if (referencedValues.size() != count) {
-            throw new IllegalStateException("Not enough rows in referenced table '" + referenced.getTable().getName() + "'");
-        }
-
-        List<Object> values = new ArrayList<>(batchSize);
-        for (int row = 0; row < batchSize; row++) {
-            long index = ((long) startRow + row) * dependency.referencedRows() / totalRows;
-            values.add(parseDependencyValue(referencedValues.get(Math.toIntExact(index - firstIndex)),
-                dependency.dependent()));
-        }
-        return values;
+    private enum ColumnKind {
+        VALUE, OWN_ID, FOREIGN_KEY
     }
 
-    private Object parseDependencyValue(String value, ColumnEntity column) {
-        try {
-            return switch (column.getDatatype()) {
-                case STRING -> value;
-                case BOOLEAN -> {
-                    if (!value.equals("true") && !value.equals("false")) {
-                        throw new IllegalArgumentException("Invalid boolean: " + value);
-                    }
-                    yield Boolean.valueOf(value);
+    private record ColumnSpec(String name, ColumnDatatype datatype, ColumnKind kind,
+                              String referencedTable, long referencedRows) {
+    }
+
+    /**
+     * Generates one row batch of a table and writes it to every exporter as a separate file
+     * named after the table and the batch number.
+     */
+    private record BatchTask(String tableName, int batchNumber, int firstRow, int rowCount, List<ColumnSpec> columns,
+                             List<DataExporter> exporters, IdGenerator idGenerator) implements Runnable {
+
+        @Override
+        public void run() {
+            long batchSeed = SEED ^ (tableName.hashCode() * 0x9E3779B97F4A7C15L) ^ (batchNumber * 0xBF58476D1CE4E5B9L);
+            DataProvider dataProvider = new DataProvider(batchSeed);
+            SplittableRandom foreignKeyRandom = new SplittableRandom(batchSeed);
+
+            List<List<Object>> rows = new ArrayList<>(rowCount);
+            for (int i = 0; i < rowCount; i++) {
+                long rowNumber = (long) firstRow + i;
+                List<Object> row = new ArrayList<>(columns.size());
+                for (ColumnSpec column : columns) {
+                    row.add(switch (column.kind()) {
+                        case OWN_ID -> idValue(idGenerator.getId(tableName, rowNumber), column.datatype());
+                        case FOREIGN_KEY -> idValue(idGenerator.getId(column.referencedTable(),
+                            pickReferencedRow(foreignKeyRandom, column.referencedRows())), column.datatype());
+                        // TODO: add support for generating values based on value distribution and constraints
+                        case VALUE -> generateValue(dataProvider, column.datatype());
+                    });
                 }
-                case INTEGER -> Integer.valueOf(value);
-                case FLOAT -> Float.valueOf(value);
-                case DATE -> LocalDate.parse(value);
-            };
-        } catch (IllegalArgumentException | java.time.DateTimeException e) {
-            throw new IllegalStateException("Invalid referenced value for column '" + column.getName() + "'", e);
-        }
-    }
-
-    /**
-     * Generates all rows for a given relationship in batches and writes them to the specified exporters.
-     *
-     * @param relationship The relationship entity to generate data for.
-     * @param exporters    The list of data exporters to write the generated data to.
-     */
-    private void generateRelationship(RelationshipEntity relationship, List<DataExporter> exporters) {
-
-        if (relationship.getRelationshipType() == null) {
-            throw new IllegalStateException("Relationship " + relationship.getName() + " has no defined relationship type");
-        }
-        if (relationship.getRelationshipType() == MANY_TO_ONE) {
-            throw new IllegalStateException("Many-to-one relationships are generated with tables");
-        }
-
-        if (relationship.getRelationshipType() == MANY_TO_MANY) {
-            // TODO: many-to-many relationships have only general distribution defined
-        }
-
-        // if column is not optional, on "one" side of any relationship => "number of rows" == number of rows in the "one" side table
-
-        // if one-to-one and both columns are required then both tables need to have the same number of rows
-
-        //
-
-        /*
-            int rowsRemaining = relationship.getNumberOfRows();
-            while (rowsRemaining > 0) {
-                int batchSize = Math.min(BATCH_SIZE, rowsRemaining);
-                generateRelationshipBatch(); // TODO: Implement this method to generate and export a batch of data
-                rowsRemaining -= batchSize;
+                rows.add(row);
             }
-        */
-    }
 
-    /**
-     * Generates part of a table's data (one batch) and writes it to the specified exporters.
-     *
-     * @param table            The table entity to generate data for.
-     * @param batchSize        The number of rows to generate in this batch.
-     * @param exporters        The list of data exporters to write the generated data to.
-     * @param dependencyValues referenced values for dependent columns, in row order.
-     */
-    private void generateTableBatch(TableEntity table, int batchSize, List<DataExporter> exporters,
-                                    Map<ColumnEntity, List<Object>> dependencyValues) {
-        List<String> columnNames = table.getColumns().stream()
-            .map(ColumnEntity::getName)
-            .toList();
+            GeneratedTable generatedTable = new GeneratedTable(
+                UUID.randomUUID(),
+                tableName + "_" + batchNumber,
+                columns.stream().map(ColumnSpec::name).toList(),
+                rows
+            );
 
-        List<List<Object>> rows = new java.util.ArrayList<>();
-
-        for (int i = 0; i < batchSize; i++) {
-            List<Object> row = new java.util.ArrayList<>();
-            for (ColumnEntity column : table.getColumns()) {
-                // TODO: add support for generating values based on value distribution and constraints
-                ColumnDatatype datatype = column.getDatatype();
-                List<Object> referencedValues = dependencyValues.get(column);
-                Object value = referencedValues == null ? generateValue(datatype) : referencedValues.get(i);
-                row.add(value);
-            }
-            rows.add(row);
-        }
-
-        GeneratedTable generatedTable = new GeneratedTable(
-            java.util.UUID.randomUUID(),
-            table.getName(),
-            columnNames,
-            rows
-        );
-
-        for (DataExporter exporter : exporters) {
-            try {
-                exporter.write(generatedTable);
-            } catch (IOException e) {
-                throw new UncheckedIOException(
-                    "Failed to export table '" + table.getName() + "' as " + exporter.getFormat(),
-                    e
-                );
+            for (DataExporter exporter : exporters) {
+                try {
+                    exporter.write(generatedTable);
+                } catch (IOException e) {
+                    throw new UncheckedIOException(
+                        "Failed to export table '" + tableName + "' as " + exporter.getFormat(), e);
+                }
             }
         }
     }
 
-    /**
-     * Generates part of a relationship's data (one batch) and writes it to the specified exporters.
-     *
-     * @param relationship The relationship entity to generate data for.
-     * @param batchSize    The number of rows to generate in this batch.
-     * @param exporters    The list of data exporters to write the generated data to.
-     */
-    private void generateRelationshipBatch(RelationshipEntity relationship, int batchSize, List<DataExporter> exporters) {
-        throw new UnsupportedOperationException("Not implemented yet");
-    }
-
-    /**
-     * Generates a single value for a given column datatype using the provided data provider.
-     *
-     * @param datatype Datatype to generate
-     * @return Generated value for the specified datatype
-     */
-    private Object generateValue(ColumnDatatype datatype) {
+    private static Object generateValue(DataProvider dataProvider, ColumnDatatype datatype) {
         return switch (datatype) {
             case STRING -> dataProvider.generateStringType();
             case BOOLEAN -> dataProvider.generateBooleanType();
