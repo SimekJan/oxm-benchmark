@@ -9,6 +9,7 @@ import cz.cuni.mff.simekjan.generator.orderer.DataGeneratorOrderer;
 import cz.cuni.mff.simekjan.generator.reader.DataReader;
 import cz.cuni.mff.simekjan.model.ColumnDatatype;
 import cz.cuni.mff.simekjan.model.GenerateBenchmarkCommand;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -180,14 +181,7 @@ public class DatasetGenerator {
             if (dependent.getDatatype() != referenced.getDatatype()) {
                 throw new IllegalStateException("Mismatched column types in relationship " + relationship.getName());
             }
-            Integer referencedRows = referenced.getTable().getNumberOfRows();
-            if (table.getNumberOfRows() > 0 && (referencedRows == null || referencedRows <= 0)) {
-                throw new IllegalStateException("No referenced rows for relationship " + relationship.getName());
-            }
-            if (referencedRows != null && referencedRows > table.getNumberOfRows()) {
-                throw new IllegalStateException("More referenced rows than dependent rows for relationship "
-                    + relationship.getName());
-            }
+            Integer referencedRows = getReferencedRows(table, relationship, referenced);
             tableDependencies.add(new TableDependency(dependent, referenced, referencedRows));
         }
 
@@ -204,6 +198,18 @@ public class DatasetGenerator {
             rowsRemaining -= batchSize;
             rowsGenerated += batchSize;
         }
+    }
+
+    private static @Nullable Integer getReferencedRows(TableEntity table, RelationshipEntity relationship, ColumnEntity referenced) {
+        Integer referencedRows = referenced.getTable().getNumberOfRows();
+        if (table.getNumberOfRows() > 0 && (referencedRows == null || referencedRows <= 0)) {
+            throw new IllegalStateException("No referenced rows for relationship " + relationship.getName());
+        }
+        if (referencedRows != null && referencedRows > table.getNumberOfRows()) {
+            throw new IllegalStateException("More referenced rows than dependent rows for relationship "
+                + relationship.getName());
+        }
+        return referencedRows;
     }
 
     private record TableDependency(ColumnEntity dependent, ColumnEntity referenced, Integer referencedRows) {

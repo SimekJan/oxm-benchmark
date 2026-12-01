@@ -9,8 +9,8 @@ Vocabulary:
 ## Architecture
 
 - Each table is divided into row batches. All batches for all tables are submitted together to a shared worker pool and processed concurrently, up to the pool's capacity. Generation does not wait for one table or batch to finish before scheduling the others. The worker-pool implementation and sizing are not prescribed here.
-- Every generator instance uses the same seed and ID configuration: per-table row counts, table order, and the versions of the hash and permutation algorithms. Matching inputs and versions ensure every instance computes the same IDs, including during parallel generation.
-- The generator knows each table's entity count. It assigns each table a dedicated, non-overlapping range in the dense ID image, with range sizes matching the tables' row counts. The configured table order determines how these ranges are laid out.
+- Every generator instance uses the same seed and ID configuration: per-table row counts, table-name ordering rule, and the versions of the hash and permutation algorithms. Matching inputs and versions ensure every instance computes the same IDs, including during parallel generation.
+- The generator knows each table's entity count. It assigns each table a dedicated, non-overlapping range in the dense ID image, with range sizes matching the tables' row counts. Tables are ordered by exact name using Java's case-sensitive `String.compareTo` (UTF-16 code unit order) to lay out the ranges, independently of input order.
 - For a record, the ID generator takes:
   - `tableName`
   - `rowNumber`
@@ -20,6 +20,28 @@ Vocabulary:
   - table data are generated in row batches to avoid running out of memory
   - completed row batches make up the table's generated file
   - generation is complete when all table batches have finished
+
+### ID generator implementation
+
+`generator.IdGenerator` is a standalone, immutable helper. Construct it with a seed
+and a list of `IdGenerator.Table` entries (exact table name and row count), in any
+order, then call `getId(tableName, rowNumber)`.
+Row numbers, per-table row counts, and IDs are non-negative `long` values. Row
+numbers and IDs are zero-based, empty tables occupy no IDs, and the total row
+count must not exceed `Long.MAX_VALUE` (IDs 0 through `Long.MAX_VALUE - 1`).
+
+The current algorithm identifiers are `fnv1a64-splitmix64-v1` and
+`affine-modulo-v1`, exposed as constants on `IdGenerator`. The hash is FNV-1a
+over the UTF-8 table name, XORed with the seed and finalized with the SplitMix64
+mixing function. For a table of size `n > 1`, the multiplier starts at
+`floorMod(hash, n - 1) + 1` and advances cyclically until coprime to `n`;
+the increment is `floorMod(mix(hash), n)`. The local ID is
+`(multiplier * rowNumber + increment) mod n`. Singleton tables map to zero.
+This permutation is deterministic, not cryptographically secure or a uniformly
+random shuffle. Persist the seed, table configuration, ordering rule, and both
+algorithm identifiers together whenever IDs must be reproduced across runs or
+versions. Sorting by name changes range assignments from earlier input-order
+implementations when their input was not already sorted.
 
 ```mermaid
 flowchart TD
@@ -41,7 +63,7 @@ flowchart TD
     POOL --> GENERATE_BATCH
 
     subgraph ID_HELPER["IdGenerator"]
-        CONFIG["Shared seed + ID configuration:<br/>row counts, table order,<br/>hash/permutation versions"]
+        CONFIG["Shared seed + ID configuration:<br/>row counts, ordering rule,<br/>hash/permutation versions"]
         RANGES["Assign each table a disjoint<br/>range in the dense ID image"]
         GET_ID([".getId(tableName,<br/>rowNumber)"])
         PERMUTE["Seeded permutation maps<br/>tableName + rowNumber into range"]
