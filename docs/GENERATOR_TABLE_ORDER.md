@@ -1,3 +1,5 @@
+**This strategy is not the current one wanted in Generator, it is a description of legacy approach. This file will undergo a revision in future and will be removed / repurposed.**
+
 # Description of order to generate the tables in the database
 
 Description of order in which to generate tables in the schema based on relationships between them. Illustrated on
