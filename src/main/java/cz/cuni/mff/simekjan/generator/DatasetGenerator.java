@@ -15,8 +15,10 @@ import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SplittableRandom;
 import java.util.UUID;
 
@@ -31,6 +33,9 @@ public class DatasetGenerator {
 
     private static final int BATCH_SIZE = 1000;
     private static final long SEED = 42L;
+
+    // TODO: Replace this fixed fan-out with a distribution-aware relationship strategy.
+    private static final int MANY_TO_MANY_LINKS_PER_SOURCE = 3;
 
     private final Map<FormatsEnum, DataExporter> exporters;
     private final GeneratorWorkerPool pool;
@@ -80,11 +85,16 @@ public class DatasetGenerator {
             tasks.addAll(createTableTasks(table, dataset, selectedExporters, idGenerator));
         }
 
+        Set<String> outputNames = new HashSet<>();
+        dataset.getTables().forEach(table -> outputNames.add(table.getName()));
         for (RelationshipEntity relationship : dataset.getRelationships()) {
             if (relationship.getRelationshipType() == ONE_TO_ONE) {
                 // TODO: one-to-one relationships are not generated yet
             } else if (relationship.getRelationshipType() == MANY_TO_MANY) {
-                // TODO: many-to-many relationships have only general distribution defined
+                if (!outputNames.add(relationship.getName())) {
+                    throw new IllegalStateException("Duplicate generated table name: " + relationship.getName());
+                }
+                tasks.addAll(createRelationshipTasks(relationship, dataset, selectedExporters, idGenerator));
             }
         }
 
@@ -108,6 +118,35 @@ public class DatasetGenerator {
         for (int firstRow = 0; firstRow < totalRows; firstRow += BATCH_SIZE) {
             int batchRows = Math.min(BATCH_SIZE, totalRows - firstRow);
             tasks.add(new BatchTask(table.getName(), batchNumber++, firstRow, batchRows, columns, exporters, idGenerator));
+        }
+        return tasks;
+    }
+
+    private List<Runnable> createRelationshipTasks(RelationshipEntity relationship, DatasetEntity dataset,
+                                                   List<DataExporter> exporters, IdGenerator idGenerator) {
+        ColumnEntity source = relationship.getSourceColumn();
+        ColumnEntity target = relationship.getTargetColumn();
+        for (ColumnEntity column : List.of(source, target)) {
+            if (!column.isPartOfKey() || createForeignKeys(column.getTable(), dataset).containsKey(column)) {
+                throw new IllegalStateException("Relationship " + relationship.getName()
+                    + " must reference generated key columns: " + column.getName());
+            }
+        }
+
+        int sourceRows = rowCount(source.getTable());
+        int targetRows = rowCount(target.getTable());
+        int linksPerSource = Math.min(MANY_TO_MANY_LINKS_PER_SOURCE, targetRows);
+        List<Runnable> tasks = new ArrayList<>();
+        if (linksPerSource == 0) {
+            return tasks;
+        }
+        for (int firstRow = 0, batchNumber = 0; firstRow < sourceRows; batchNumber++) {
+            int batchRows = Math.min(BATCH_SIZE, sourceRows - firstRow);
+            tasks.add(new RelationshipBatchTask(relationship.getName(), batchNumber, firstRow, batchRows,
+                source.getTable().getName(), target.getTable().getName(), targetRows, linksPerSource,
+                "source_" + source.getName(), "target_" + target.getName(),
+                source.getDatatype(), target.getDatatype(), exporters, idGenerator));
+            firstRow += batchRows;
         }
         return tasks;
     }
@@ -195,7 +234,7 @@ public class DatasetGenerator {
 
         @Override
         public void run() {
-            long batchSeed = SEED ^ (tableName.hashCode() * 0x9E3779B97F4A7C15L) ^ (batchNumber * 0xBF58476D1CE4E5B9L);
+            long batchSeed = batchSeed(tableName, batchNumber);
             DataProvider dataProvider = new DataProvider(batchSeed);
             SplittableRandom foreignKeyRandom = new SplittableRandom(batchSeed);
 
@@ -215,20 +254,52 @@ public class DatasetGenerator {
                 rows.add(row);
             }
 
-            GeneratedTable generatedTable = new GeneratedTable(
-                UUID.randomUUID(),
-                tableName + "_" + batchNumber,
-                columns.stream().map(ColumnSpec::name).toList(),
-                rows
-            );
+            exportBatch(tableName, batchNumber, columns.stream().map(ColumnSpec::name).toList(), rows, exporters);
+        }
+    }
 
-            for (DataExporter exporter : exporters) {
-                try {
-                    exporter.write(generatedTable);
-                } catch (IOException e) {
-                    throw new UncheckedIOException(
-                        "Failed to export table '" + tableName + "' as " + exporter.getFormat(), e);
+    private record RelationshipBatchTask(String tableName, int batchNumber, int firstRow, int rowCount,
+                                         String sourceTable, String targetTable, int targetRows, int linksPerSource,
+                                         String sourceColumn, String targetColumn,
+                                         ColumnDatatype sourceDatatype, ColumnDatatype targetDatatype,
+                                         List<DataExporter> exporters, IdGenerator idGenerator) implements Runnable {
+        @Override
+        public void run() {
+            SplittableRandom random = new SplittableRandom(batchSeed(tableName, batchNumber));
+            List<List<Object>> rows = new ArrayList<>(rowCount * linksPerSource);
+            for (int i = 0; i < rowCount; i++) {
+                Object sourceId = idValue(idGenerator.getId(sourceTable, (long) firstRow + i), sourceDatatype);
+                Set<Long> selected = new HashSet<>();
+                // Floyd's sampling algorithm chooses distinct targets without allocating the whole target range.
+                for (long j = (long) targetRows - linksPerSource; j < targetRows; j++) {
+                    long targetRow = random.nextLong(j + 1);
+                    if (!selected.add(targetRow)) {
+                        targetRow = j;
+                        selected.add(targetRow);
+                    }
+                    Object targetId = idValue(idGenerator.getId(targetTable, targetRow), targetDatatype);
+                    rows.add(List.of(sourceId, targetId));
                 }
+            }
+            exportBatch(tableName, batchNumber, List.of(sourceColumn, targetColumn), rows, exporters);
+        }
+    }
+
+    private static long batchSeed(String tableName, int batchNumber) {
+        return SEED ^ (tableName.hashCode() * 0x9E3779B97F4A7C15L) ^ (batchNumber * 0xBF58476D1CE4E5B9L);
+    }
+
+    private static void exportBatch(String tableName, int batchNumber, List<String> columns,
+                                    List<List<Object>> rows, List<DataExporter> exporters) {
+        GeneratedTable generatedTable = new GeneratedTable(
+            UUID.randomUUID(), tableName + "_" + batchNumber, columns, rows
+        );
+        for (DataExporter exporter : exporters) {
+            try {
+                exporter.write(generatedTable);
+            } catch (IOException e) {
+                throw new UncheckedIOException(
+                    "Failed to export table '" + tableName + "' as " + exporter.getFormat(), e);
             }
         }
     }
