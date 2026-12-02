@@ -8,3 +8,6 @@ Q3:
 Q4:
   unitPriceFrom: 10.0
   unitPriceTo: 20.0
+Q10:
+  supplierIdFrom: 1
+  supplierIdTo: 10
