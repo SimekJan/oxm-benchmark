@@ -88,9 +88,7 @@ public class DatasetGenerator {
         Set<String> outputNames = new HashSet<>();
         dataset.getTables().forEach(table -> outputNames.add(table.getName()));
         for (RelationshipEntity relationship : dataset.getRelationships()) {
-            if (relationship.getRelationshipType() == ONE_TO_ONE) {
-                // TODO: one-to-one relationships are not generated yet
-            } else if (relationship.getRelationshipType() == MANY_TO_MANY) {
+            if (relationship.getRelationshipType() == MANY_TO_MANY) {
                 if (!outputNames.add(relationship.getName())) {
                     throw new IllegalStateException("Duplicate generated table name: " + relationship.getName());
                 }
@@ -152,18 +150,30 @@ public class DatasetGenerator {
     }
 
     private static List<ColumnSpec> createColumnSpecs(TableEntity table, DatasetEntity dataset) {
-        // Only many-to-one (and its inverse one-to-many) foreign keys are supported for now.
-        Map<ColumnEntity, ColumnEntity> foreignKeys = createForeignKeys(table, dataset);
+        Map<ColumnEntity, ForeignKey> foreignKeys = createForeignKeys(table, dataset);
 
         List<ColumnSpec> specs = new ArrayList<>();
         for (ColumnEntity column : table.getColumns()) {
-            ColumnEntity referenced = foreignKeys.get(column);
-            if (referenced != null) {
+            ForeignKey foreignKey = foreignKeys.get(column);
+            if (foreignKey != null) {
+                ColumnEntity referenced = foreignKey.referenced();
                 int referencedRows = rowCount(referenced.getTable());
                 if (rowCount(table) > 0 && referencedRows <= 0) {
                     throw new IllegalStateException("No referenced rows for column " + column.getName());
                 }
-                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.FOREIGN_KEY,
+                if (foreignKey.unique()) {
+                    if (!referenced.isPartOfKey()
+                        || createForeignKeys(referenced.getTable(), dataset).containsKey(referenced)) {
+                        throw new IllegalStateException("One-to-one relationship " + foreignKey.relationshipName()
+                            + " must reference a generated key column: " + referenced.getName());
+                    }
+                    if (rowCount(table) > referencedRows) {
+                        throw new IllegalStateException("Not enough referenced rows for one-to-one relationship "
+                            + foreignKey.relationshipName());
+                    }
+                }
+                specs.add(new ColumnSpec(column.getName(), column.getDatatype(),
+                    foreignKey.unique() ? ColumnKind.UNIQUE_FOREIGN_KEY : ColumnKind.FOREIGN_KEY,
                     referenced.getTable().getName(), referencedRows));
             } else if (column.isPartOfKey()) {
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.OWN_ID, null, 0));
@@ -174,12 +184,12 @@ public class DatasetGenerator {
         return specs;
     }
 
-    private static @NonNull Map<ColumnEntity, ColumnEntity> createForeignKeys(TableEntity table, DatasetEntity dataset) {
-        Map<ColumnEntity, ColumnEntity> foreignKeys = new HashMap<>();
+    private static @NonNull Map<ColumnEntity, ForeignKey> createForeignKeys(TableEntity table, DatasetEntity dataset) {
+        Map<ColumnEntity, ForeignKey> foreignKeys = new HashMap<>();
         for (RelationshipEntity relationship : dataset.getRelationships()) {
             ColumnEntity dependent;
             ColumnEntity referenced;
-            if (relationship.getRelationshipType() == MANY_TO_ONE) {
+            if (relationship.getRelationshipType() == MANY_TO_ONE || relationship.getRelationshipType() == ONE_TO_ONE) {
                 dependent = relationship.getSourceColumn();
                 referenced = relationship.getTargetColumn();
             } else if (relationship.getRelationshipType() == ONE_TO_MANY) {
@@ -194,7 +204,8 @@ public class DatasetGenerator {
             if (dependent.getDatatype() != referenced.getDatatype()) {
                 throw new IllegalStateException("Mismatched column types in relationship " + relationship.getName());
             }
-            if (foreignKeys.put(dependent, referenced) != null) {
+            if (foreignKeys.put(dependent, new ForeignKey(referenced, relationship.getRelationshipType() == ONE_TO_ONE,
+                relationship.getName())) != null) {
                 throw new IllegalStateException("Multiple dependencies for column " + dependent.getName());
             }
         }
@@ -218,7 +229,10 @@ public class DatasetGenerator {
     }
 
     private enum ColumnKind {
-        VALUE, OWN_ID, FOREIGN_KEY
+        VALUE, OWN_ID, FOREIGN_KEY, UNIQUE_FOREIGN_KEY
+    }
+
+    private record ForeignKey(ColumnEntity referenced, boolean unique, String relationshipName) {
     }
 
     private record ColumnSpec(String name, ColumnDatatype datatype, ColumnKind kind,
@@ -247,6 +261,8 @@ public class DatasetGenerator {
                         case OWN_ID -> idValue(idGenerator.getId(tableName, rowNumber), column.datatype());
                         case FOREIGN_KEY -> idValue(idGenerator.getId(column.referencedTable(),
                             pickReferencedRow(foreignKeyRandom, column.referencedRows())), column.datatype());
+                        case UNIQUE_FOREIGN_KEY ->
+                            idValue(idGenerator.getId(column.referencedTable(), rowNumber), column.datatype());
                         // TODO: add support for generating values based on value distribution and constraints
                         case VALUE -> generateValue(dataProvider, column.datatype());
                     });
