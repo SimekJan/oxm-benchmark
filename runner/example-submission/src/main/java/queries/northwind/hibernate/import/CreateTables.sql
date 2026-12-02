@@ -51,15 +51,15 @@ CREATE TABLE orders (
 
 --- many-to-many relationships
 CREATE TABLE suppliers_relationships (
-    supplier_id bigint NOT NULL,
-    supplied_to_id bigint NOT NULL,
-    PRIMARY KEY (supplier_id, supplied_to_id)
+    suppliers_from_id bigint NOT NULL,
+    suppliers_to_id bigint NOT NULL,
+    PRIMARY KEY (suppliers_from_id, suppliers_to_id)
 );
 
 CREATE TABLE order_product_relationships (
-    order_id bigint NOT NULL,
-    product_id bigint NOT NULL,
-    PRIMARY KEY (order_id, product_id)
+    orders_id bigint NOT NULL,
+    products_id bigint NOT NULL,
+    PRIMARY KEY (orders_id, products_id)
 );
 
 -- Import CSV files whose headers match the column lists.
@@ -75,9 +75,9 @@ COPY products (id, product_id, product_name, unit_price, supplier_id, category)
     FROM '/generatedData/csv/products_0.csv' WITH (FORMAT csv, HEADER MATCH);
 COPY orders (id, order_id, order_date, employee_id, customer_id)
     FROM '/generatedData/csv/orders_0.csv' WITH (FORMAT csv, HEADER MATCH);
-COPY suppliers_relationships (supplier_id, supplied_to_id)
+COPY suppliers_relationships (suppliers_from_id, suppliers_to_id)
     FROM '/generatedData/csv/suppliers_relationships_0.csv' WITH (FORMAT csv, HEADER MATCH);
-COPY order_product_relationships (order_id, product_id)
+COPY order_product_relationships (orders_id, products_id)
     FROM '/generatedData/csv/order_product_relationships_0.csv' WITH (FORMAT csv, HEADER MATCH);
 
 -- Add foreign key constraints after loading.
@@ -95,19 +95,19 @@ ALTER TABLE products ADD CONSTRAINT products_suppliers_fk
 
 ALTER TABLE suppliers_relationships
     ADD CONSTRAINT suppliers_relationships_supplier_fk
-    FOREIGN KEY (supplier_id) REFERENCES suppliers(id) NOT VALID;
+    FOREIGN KEY (suppliers_from_id) REFERENCES suppliers(id) NOT VALID;
 
 ALTER TABLE suppliers_relationships
     ADD CONSTRAINT suppliers_relationships_supplied_to_fk
-    FOREIGN KEY (supplied_to_id) REFERENCES suppliers(id) NOT VALID;
+    FOREIGN KEY (suppliers_to_id) REFERENCES suppliers(id) NOT VALID;
 
 ALTER TABLE order_product_relationships
     ADD CONSTRAINT order_product_relationships_order_fk
-    FOREIGN KEY (order_id) REFERENCES orders(id) NOT VALID;
+    FOREIGN KEY (orders_id) REFERENCES orders(id) NOT VALID;
 
 ALTER TABLE order_product_relationships
     ADD CONSTRAINT order_product_relationships_product_fk
-    FOREIGN KEY (product_id) REFERENCES products(id) NOT VALID;
+    FOREIGN KEY (products_id) REFERENCES products(id) NOT VALID;
 
 ALTER TABLE customers_details
     ADD CONSTRAINT customers_details_customers_fk

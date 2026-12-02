@@ -142,7 +142,8 @@ public class DatasetGenerator {
             int batchRows = Math.min(BATCH_SIZE, sourceRows - firstRow);
             tasks.add(new RelationshipBatchTask(relationship.getName(), batchNumber, firstRow, batchRows,
                 source.getTable().getName(), target.getTable().getName(), targetRows, linksPerSource,
-                "source_" + source.getName(), "target_" + target.getName(),
+                source.getTable().getName() + ((source == target) ? "_from_" : "_") + source.getName(),
+                target.getTable().getName() + ((source == target) ? "_to_" : "_") + target.getName(),
                 source.getDatatype(), target.getDatatype(), exporters, idGenerator));
             firstRow += batchRows;
         }
