@@ -16,6 +16,15 @@ CREATE TABLE customers (
     city varchar(25)
 );
 
+CREATE TABLE customers_details (
+    id bigint PRIMARY KEY,
+    customer_id bigint,
+    company_address varchar(60),
+    currency varchar(30),
+    company_code varchar(30),
+    status varchar(30)
+);
+
 CREATE TABLE suppliers (
     id bigint PRIMARY KEY,
     supplier_id bigint,
@@ -41,13 +50,13 @@ CREATE TABLE orders (
 );
 
 --- many-to-many relationships
-CREATE TABLE supplier_relationship (
+CREATE TABLE suppliers_relationships (
     supplier_id bigint NOT NULL,
     supplied_to_id bigint NOT NULL,
     PRIMARY KEY (supplier_id, supplied_to_id)
 );
 
-CREATE TABLE order_product (
+CREATE TABLE order_product_relationships (
     order_id bigint NOT NULL,
     product_id bigint NOT NULL,
     PRIMARY KEY (order_id, product_id)
@@ -55,19 +64,21 @@ CREATE TABLE order_product (
 
 -- Import CSV files whose headers match the column lists.
 COPY employees (id, employee_id, last_name, first_name, birth_date, hire_date, city, reports_to)
-    FROM '/generatedData/csv/employees.csv' WITH (FORMAT csv, HEADER MATCH);
+    FROM '/generatedData/csv/employees_0.csv' WITH (FORMAT csv, HEADER MATCH);
 COPY customers (id, customer_id, company_name, city)
-    FROM '/generatedData/csv/customers.csv' WITH (FORMAT csv, HEADER MATCH);
+    FROM '/generatedData/csv/customers_0.csv' WITH (FORMAT csv, HEADER MATCH);
+COPY customers_details (id, customer_id, company_address, currency, company_code, status)
+    FROM '/generatedData/csv/customers_details_0.csv' WITH (FORMAT csv, HEADER MATCH);
 COPY suppliers (id, supplier_id, company_name, city)
-    FROM '/generatedData/csv/suppliers.csv' WITH (FORMAT csv, HEADER MATCH);
+    FROM '/generatedData/csv/suppliers_0.csv' WITH (FORMAT csv, HEADER MATCH);
 COPY products (id, product_id, product_name, unit_price, supplier_id, category)
-    FROM '/generatedData/csv/products.csv' WITH (FORMAT csv, HEADER MATCH);
+    FROM '/generatedData/csv/products_0.csv' WITH (FORMAT csv, HEADER MATCH);
 COPY orders (id, order_id, order_date, employee_id, customer_id)
-    FROM '/generatedData/csv/orders.csv' WITH (FORMAT csv, HEADER MATCH);
-COPY supplier_relationship (supplier_id, supplied_to_id)
-    FROM '/generatedData/csv/supplier_relationship.csv' WITH (FORMAT csv, HEADER MATCH);
-COPY order_product (order_id, product_id)
-    FROM '/generatedData/csv/order_product.csv' WITH (FORMAT csv, HEADER MATCH);
+    FROM '/generatedData/csv/orders_0.csv' WITH (FORMAT csv, HEADER MATCH);
+COPY suppliers_relationships (supplier_id, supplied_to_id)
+    FROM '/generatedData/csv/suppliers_relationships_0.csv' WITH (FORMAT csv, HEADER MATCH);
+COPY order_product_relationships (order_id, product_id)
+    FROM '/generatedData/csv/order_product_relationships_0.csv' WITH (FORMAT csv, HEADER MATCH);
 
 -- Add foreign key constraints after loading.
 ALTER TABLE employees ADD CONSTRAINT employees_reports_to_fk
@@ -82,21 +93,25 @@ ALTER TABLE orders ADD CONSTRAINT orders_employees_fk
 ALTER TABLE products ADD CONSTRAINT products_suppliers_fk
     FOREIGN KEY (supplier_id) REFERENCES suppliers(id) NOT VALID;
 
-ALTER TABLE supplier_relationship
-    ADD CONSTRAINT supplier_relationship_supplier_fk
+ALTER TABLE suppliers_relationships
+    ADD CONSTRAINT suppliers_relationships_supplier_fk
     FOREIGN KEY (supplier_id) REFERENCES suppliers(id) NOT VALID;
 
-ALTER TABLE supplier_relationship
-    ADD CONSTRAINT supplier_relationship_supplied_to_fk
+ALTER TABLE suppliers_relationships
+    ADD CONSTRAINT suppliers_relationships_supplied_to_fk
     FOREIGN KEY (supplied_to_id) REFERENCES suppliers(id) NOT VALID;
 
-ALTER TABLE order_product
-    ADD CONSTRAINT order_product_order_fk
+ALTER TABLE order_product_relationships
+    ADD CONSTRAINT order_product_relationships_order_fk
     FOREIGN KEY (order_id) REFERENCES orders(id) NOT VALID;
 
-ALTER TABLE order_product
-    ADD CONSTRAINT order_product_product_fk
+ALTER TABLE order_product_relationships
+    ADD CONSTRAINT order_product_relationships_product_fk
     FOREIGN KEY (product_id) REFERENCES products(id) NOT VALID;
+
+ALTER TABLE customers_details
+    ADD CONSTRAINT customers_details_customers_fk
+    FOREIGN KEY (customer_id) REFERENCES customers(id) NOT VALID;
 
 --- Create indexes
 CREATE INDEX idx_employee_id ON employees (employee_id);

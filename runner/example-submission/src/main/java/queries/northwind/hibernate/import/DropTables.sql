@@ -5,4 +5,5 @@ DROP TABLE IF EXISTS
     products,
     employees,
     customers,
+    customers_details,
     suppliers;

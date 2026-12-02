@@ -55,6 +55,11 @@ classDiagram
         +String customerName
         +String city
     }
+    
+    class CustomerDetails {
+        +String Address
+        +String currency
+    }
 
     class SuppliesTo {
     }
@@ -67,6 +72,8 @@ classDiagram
     class ReportsTo {
     }
     class IsResponsibleFor {
+    }
+    class HasDetails {
     }
 
     SuppliesTo "n" --|> "1" Supplier
@@ -86,6 +93,9 @@ classDiagram
 
     Employee "1" <|-- "1" IsResponsibleFor
     Order "1" <|-- "n" IsResponsibleFor
+    
+    Customer "1" <|-- "1" HasDetails
+    HasDetails "0-1" --|> "1" CustomerDetails
 
     style SuppliesTo fill: #000000, stroke: #93C5FD
     style IsPartOf fill: #000000, stroke: #93C5FD
@@ -93,12 +103,14 @@ classDiagram
     style Ordered fill: #000000, stroke: #93C5FD
     style ReportsTo fill: #000000, stroke: #93C5FD
     style IsResponsibleFor fill: #000000, stroke: #93C5FD
+    style HasDetails fill: #000000, stroke: #93C5FD
 
     style Employee fill: #111111, stroke: #1cc327
     style Order fill: #111111, stroke: #1cc327
     style Product fill: #111111, stroke: #1cc327
     style Supplier fill: #111111, stroke: #1cc327
     style Customer fill: #111111, stroke: #1cc327
+    style CustomerDetails fill: #111111, stroke: #1cc327
 ```
 
 ### Order to generate the tables in:
