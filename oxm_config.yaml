@@ -11,20 +11,6 @@ generator:
   dataSize: small
   dataCardinality: light
 
-importer:
-  mongo:
-    connection: mongodb://mongo:27017
-    db_name: oxm_benchmark
-    db_name_embedded: oxm_benchmark_embedded
-  neo4j:
-    connection: bolt://neo4j:7687
-    username: neo4j
-    password: oxm_password
-  postgres:
-    connection: jdbc:postgresql://postgres:5432/oxm_benchmark
-    username: postgres
-    password: oxm_password
-
 runner:
   printOption: quiet
   numberOfRuns: 20

@@ -63,20 +63,6 @@ services:
       - ./data:/data
       - ./oxm_config.yaml:/oxm_config.yaml:ro
 
-  importer:
-    build: .
-    command:
-      - -Dorg.slf4j.simpleLogger.defaultLogLevel=warn
-      - importer.cz.cuni.mff.simekjan.Importer
-    environment:
-      CONFIG_FILE: /oxm_config.yaml
-    volumes:
-      - ./data:/data
-      - ./oxm_config.yaml:/oxm_config.yaml:ro
-    depends_on:
-      generator:
-        condition: service_completed_successfully
-
   runner:
     build: .
     command:
@@ -87,7 +73,7 @@ services:
       - ./data:/data
       - ./oxm_config.yaml:/oxm_config.yaml:ro
     depends_on:
-      importer:
+      generator:
         condition: service_completed_successfully
 
 volumes:

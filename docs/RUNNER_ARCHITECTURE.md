@@ -141,8 +141,8 @@ incompatible types are rejected. The example submission provides `runner/example
 ## Configuration
 
 The standalone runner uses its own `runner/runner-config.yaml`, separate from the root `oxm_config.yaml` used by the
-generator and importer. Its database entries contain independent connection settings, so they must point to databases
-populated by the importer. Add only the entries to run; their order determines the execution order.
+generator. Its database entries contain independent connection settings, so they must point to databases
+populated by the import scripts. Add only the entries to run; their order determines the execution order.
 
 ```yaml
 runner:
@@ -172,8 +172,7 @@ All fields shown above except `sourceDir` are required; its default is
 `runner/example-submission/src/main/java`. The `queries` list contains unique, non-empty IDs; an empty list selects
 all registered queries.
 Relative paths resolve from the runner's working directory, not the configuration file's directory. The provided
-example paths assume the repository root as the working directory. The `database` name is independent of the
-importer's `databaseToUse`; the loader does not check whether data has been imported.
+example paths assume the repository root as the working directory.
 
 ## Execution
 

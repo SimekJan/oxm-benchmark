@@ -11,10 +11,6 @@ import java.util.Map;
 public class ConfigLoader {
 
     public static final String GENERATOR_SECTION = "generator";
-    public static final String IMPORTER_SECTION = "importer";
-    public static final String MONGO_IMPORTER_SECTION = "mongo";
-    public static final String NEO4J_IMPORTER_SECTION = "neo4j";
-    public static final String POSTGRES_IMPORTER_SECTION = "postgres";
 
     /**
      * Load whole app config.

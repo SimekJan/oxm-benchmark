@@ -49,5 +49,4 @@ echo "All databases are ready."
 
 docker compose up --build \
     generator \
-    importer \
     runner
