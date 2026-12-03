@@ -51,10 +51,10 @@ public class Query10_shortest_path implements HibernateQuery<Q10_Params> {
                         p.path_nodes || next.company_name,
                         p.depth + 1
                     FROM path p
-                    JOIN supplier_relationship sr
-                        ON sr.supplier_id = p.id
+                    JOIN suppliers_relationships sr
+                        ON sr.suppliers_from_id = p.id
                     JOIN suppliers next
-                        ON next.id = sr.supplied_to_id
+                        ON next.id = sr.suppliers_to_id
                     WHERE p.depth < 10
                       AND NOT (next.id = ANY(p.path_ids))
                 )

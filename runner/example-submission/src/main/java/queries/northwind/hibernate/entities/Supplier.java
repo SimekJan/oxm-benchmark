@@ -35,9 +35,9 @@ public class Supplier implements java.io.Serializable {
 
     @ManyToMany
     @JoinTable(
-        name = "supplier_relationship",
-        joinColumns = @JoinColumn(name = "supplier_id", referencedColumnName = "id"),
-        inverseJoinColumns = @JoinColumn(name = "supplied_to_id", referencedColumnName = "id")
+        name = "suppliers_relationships",
+        joinColumns = @JoinColumn(name = "suppliers_from_id", referencedColumnName = "id"),
+        inverseJoinColumns = @JoinColumn(name = "suppliers_to_id", referencedColumnName = "id")
     )
     private Set<Supplier> suppliesTo = new HashSet<>();
 

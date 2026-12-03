@@ -11,6 +11,6 @@ runner:
       database: postgres
       backend: hibernate
       connection:
-        connection: jdbc:postgresql://localhost:5433/oxm_benchmark
+        connection: jdbc:postgresql://localhost:5433/postgres
         username: postgres
         password: oxm_password

@@ -31,10 +31,10 @@ public class Query11_optional_traversal implements HibernateQuery<NoParams> {
                 SELECT
                     s.id AS supplier_id,
                     s.company_name AS supplier,
-                    COUNT(sr.supplied_to_id) AS supplied_count
+                    COUNT(sr.suppliers_to_id) AS supplied_count
                 FROM suppliers s
-                LEFT JOIN supplier_relationship sr
-                    ON sr.supplier_id = s.id
+                LEFT JOIN suppliers_relationships sr
+                    ON sr.suppliers_from_id = s.id
                 GROUP BY s.id, s.company_name;
             """;
 
