@@ -53,19 +53,6 @@ services:
       retries: 20
       start_period: 5s
 
-  runner:
-    build: .
-    command:
-      - runner.cz.cuni.mff.simekjan.Runner
-    environment:
-      CONFIG_FILE: /oxm_config.yaml
-    volumes:
-      - ./data:/data
-      - ./oxm_config.yaml:/oxm_config.yaml:ro
-    depends_on:
-      generator:
-        condition: service_completed_successfully
-
 volumes:
   mongo-data:
   neo4j_data:
