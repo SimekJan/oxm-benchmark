@@ -1,0 +1,280 @@
+{
+  "creationType": "schema",
+  "name": "northwind",
+  "description": "TEST dataset 1",
+  "schema": {
+    "tables": [
+      {
+        "name": "customers",
+        "columns": [
+          {
+            "name": "id",
+            "datatype": "integer",
+            "indexed": true,
+            "isKey": true,
+            "optional": false
+          },
+          {
+            "name": "customer_id",
+            "datatype": "integer",
+            "indexed": true,
+            "optional": true
+          },
+          {
+            "name": "company_name",
+            "datatype": "string",
+            "optional": false
+          },
+          {
+            "name": "city",
+            "datatype": "string",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "name": "customers_details",
+        "columns": [
+          {
+            "name": "id",
+            "datatype": "integer",
+            "indexed": true,
+            "isKey": true,
+            "optional": false
+          },
+          {
+            "name": "customer_id",
+            "datatype": "integer",
+            "indexed": true,
+            "optional": false
+          },
+          {
+            "name": "company_address",
+            "datatype": "string",
+            "optional": true
+          },
+          {
+            "name": "currency",
+            "datatype": "string",
+            "optional": false
+          },
+          {
+            "name": "company_code",
+            "datatype": "string",
+            "optional": true
+          },
+          {
+            "name": "status",
+            "datatype": "string",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "name": "employees",
+        "columns": [
+          {
+            "name": "id",
+            "datatype": "integer",
+            "indexed": true,
+            "isKey": true,
+            "optional": false
+          },
+          {
+            "name": "employee_id",
+            "datatype": "integer",
+            "indexed": true,
+            "optional": true
+          },
+          {
+            "name": "last_name",
+            "datatype": "string",
+            "optional": false
+          },
+          {
+            "name": "first_name",
+            "datatype": "string",
+            "optional": false
+          },
+          {
+            "name": "birth_date",
+            "datatype": "date",
+            "optional": true
+          },
+          {
+            "name": "hire_date",
+            "datatype": "date",
+            "optional": true
+          },
+          {
+            "name": "city",
+            "datatype": "string",
+            "optional": true
+          },
+          {
+            "name": "reports_to",
+            "datatype": "integer",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "name": "orders",
+        "columns": [
+          {
+            "name": "id",
+            "datatype": "integer",
+            "indexed": true,
+            "isKey": true,
+            "optional": false
+          },
+          {
+            "name": "order_id",
+            "datatype": "integer",
+            "indexed": true,
+            "optional": true
+          },
+          {
+            "name": "order_date",
+            "datatype": "date",
+            "optional": true
+          },
+          {
+            "name": "employee_id",
+            "datatype": "integer",
+            "optional": true
+          },
+          {
+            "name": "customer_id",
+            "datatype": "integer",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "name": "products",
+        "columns": [
+          {
+            "name": "id",
+            "datatype": "integer",
+            "indexed": true,
+            "isKey": true,
+            "optional": false
+          },
+          {
+            "name": "product_id",
+            "datatype": "integer",
+            "indexed": true,
+            "optional": true
+          },
+          {
+            "name": "product_name",
+            "datatype": "string",
+            "optional": false
+          },
+          {
+            "name": "unit_price",
+            "datatype": "float",
+            "optional": true
+          },
+          {
+            "name": "supplier_id",
+            "datatype": "integer",
+            "optional": true
+          },
+          {
+            "name": "category",
+            "datatype": "string",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "name": "suppliers",
+        "columns": [
+          {
+            "name": "id",
+            "datatype": "integer",
+            "indexed": true,
+            "isKey": true,
+            "optional": false
+          },
+          {
+            "name": "supplier_id",
+            "datatype": "integer",
+            "indexed": true,
+            "optional": true
+          },
+          {
+            "name": "company_name",
+            "datatype": "string",
+            "optional": false
+          },
+          {
+            "name": "city",
+            "datatype": "string",
+            "optional": true
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "orders_customer",
+        "fromTable": "orders",
+        "fromColumn": "customer_id",
+        "toTable": "customers",
+        "toColumn": "id",
+        "relationshipType": "many-to-one"
+      },
+      {
+        "name": "orders_employee",
+        "fromTable": "orders",
+        "fromColumn": "employee_id",
+        "toTable": "employees",
+        "toColumn": "id",
+        "relationshipType": "many-to-one"
+      },
+      {
+        "name": "employee_reports_to",
+        "fromTable": "employees",
+        "fromColumn": "reports_to",
+        "toTable": "employees",
+        "toColumn": "id",
+        "relationshipType": "many-to-one"
+      },
+      {
+        "name": "product_supplier",
+        "fromTable": "products",
+        "fromColumn": "supplier_id",
+        "toTable": "suppliers",
+        "toColumn": "id",
+        "relationshipType": "many-to-one"
+      },
+      {
+        "name": "order_product_relationships",
+        "fromTable": "orders",
+        "fromColumn": "id",
+        "toTable": "products",
+        "toColumn": "id",
+        "relationshipType": "many-to-many"
+      },
+      {
+        "name": "suppliers_relationships",
+        "fromTable": "suppliers",
+        "fromColumn": "id",
+        "toTable": "suppliers",
+        "toColumn": "id",
+        "relationshipType": "many-to-many"
+      },
+      {
+        "name": "customer_customer_detail",
+        "fromTable": "customers_details",
+        "toTable": "customers",
+        "fromColumn": "customer_id",
+        "toColumn": "id",
+        "relationshipType": "one-to-one"
+      }
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "name": "northwind_baisic_native",
+  "files": [
+    {
+      "name": "Query01_select_indexed.sql",
+      "format": ".sql",
+      "content": "SELECT *\nFROM employees\nWHERE employee_id = 5;\n"
+    },
+    {
+      "name": "Query02_select_non_indexed.sql",
+      "format": ".sql",
+      "content": "SELECT *\nFROM employees\nWHERE first_name = 'Steve';\n"
+    },
+    {
+      "name": "Query03_range_query_indexed.sql",
+      "format": ".sql",
+      "content": "SELECT *\nFROM employees\nWHERE employee_id BETWEEN 5 AND 10;\n"
+    },
+    {
+      "name": "Query04_range_query_non_indexed.sql",
+      "format": ".sql",
+      "content": "SELECT *\nFROM products\nWHERE unit_price BETWEEN 10.0 AND 15.0;\n"
+    },
+    {
+      "name": "Query07_join_indexed.sql",
+      "format": ".sql",
+      "content": "SELECT o.order_id, e.first_name, e.last_name\nFROM orders o\nINNER JOIN employees e ON o.employee_id = e.id;\n"
+    },
+    {
+      "name": "Query08_join_non_indexed.sql",
+      "format": ".sql",
+      "content": "SELECT c.company_name, c.city, e.first_name, e.last_name\nFROM customers c\nINNER JOIN employees e ON c.city = e.city;\n"
+    }
+  ]
+}
