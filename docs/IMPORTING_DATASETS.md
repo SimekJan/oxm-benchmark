@@ -67,7 +67,8 @@ docker compose exec -T postgres psql -U postgres -d postgres \
   < runner/example-submission/src/main/java/queries/northwind/hibernate/import/DropTables.sql
 ```
 
-The script does not use `CASCADE`; it fails rather than removing dependencies belonging to other tables.
+The script uses `CASCADE`, so dependent objects outside the listed tables, including foreign key constraints on other
+tables, are also removed.
 
 ### Possible improvements to importing speed got PostgreSQL
 
