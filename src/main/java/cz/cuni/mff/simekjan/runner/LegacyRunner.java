@@ -2,7 +2,6 @@ package cz.cuni.mff.simekjan.runner;
 
 import cz.cuni.mff.simekjan.ConfigLoader;
 import com.fasterxml.jackson.core.JsonGenerator;
-import cz.cuni.mff.simekjan.generator.LegacyGenerator;
 // import cz.cuni.mff.simekjan.graph.Neo4jSessionManager;
 // import cz.cuni.mff.simekjan.relational.HibernateSessionManager;
 import lombok.extern.slf4j.Slf4j;
@@ -137,9 +136,7 @@ public class LegacyRunner {
         // Save results
         Path dataDir = ConfigLoader.getDataDir();
         Path dataPath = dataDir.resolve("results.json");
-        try (JsonGenerator json = LegacyGenerator.jsonGenerator(dataPath)) {
-            json.writeObject(results);
-        }
+
 
         System.out.println("---------------------------------");
         System.out.println("Runner executed.");

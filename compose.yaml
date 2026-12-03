@@ -53,16 +53,6 @@ services:
       retries: 20
       start_period: 5s
 
-  generator:
-    build: .
-    command:
-      - generator.cz.cuni.mff.simekjan.LegacyGenerator
-    environment:
-      CONFIG_FILE: /oxm_config.yaml
-    volumes:
-      - ./data:/data
-      - ./oxm_config.yaml:/oxm_config.yaml:ro
-
   runner:
     build: .
     command:

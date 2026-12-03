@@ -33,7 +33,7 @@ The key execution pattern is:
 
 Important code-level locations:
 
-- `src/main/java/cz/cuni/mff/simekjan/generator/` contains dataset generation logic (`Generator`, `LegacyGenerator`, `DataProvider`, `DataPools`).
+- `src/main/java/cz/cuni/mff/simekjan/generator/` contains dataset generation logic (`Generator`, `LegacyGenerator`, `DataProvider`).
 - `src/main/java/cz/cuni/mff/simekjan/importer/` contains database-specific importers (`MongoImporter`, `Neo4jImporter`, `PostgresImporter`, `EmbeddedMongoImporter`).
 - `src/main/java/cz/cuni/mff/simekjan/runner/` contains the benchmark execution orchestration (`LegacyRunner`, query execution classes, result handling).
 - `src/main/java/cz/cuni/mff/simekjan/document/`, `document_embedded/`, `graph/`, and `relational/` hold DB-specific queries, session managers, and adapters.
