@@ -1,70 +1,25 @@
 # OXM-benchmark
 
-As of now the benchmark is in an early stage of development and is not yet fully functional. The readme reflects an
-older version of the application and will be updated as the project progresses. Currently, the closest to a finished
-documentation are the [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) file and the [docs/FLOW.md](docs/FLOW.md) file with
-visualizations of the intended inner workings.
+As of now the benchmark is in an early stage of development and is not yet fully functional. The specific workings of the whole project were not yet fully decided. This Readme should reflect currently intended functionality and is not yet a complete documentation of the project. The project is still under development and the documentation will be updated as the project progresses.
 
-## Running the experiment
+Currently, a working minimal path through the benchmark is implemented and can be run. To see a full tutorial on how to run this minimal path on provided example *Northwind* dataset, see the [docs/EXAMPLE.md](docs/EXAMPLE.md) file.
 
-```bash
-# first run this to compile JAR file, or after changing Java code
-mvn clean package
+## Overview
 
-# Build and run the whole benchmark
-# Prepares specified dbs (all by default) and runs the program
-# DBs keeps running after the experiment ends
-./run.sh
+The project consists of two parts:
+  1) Spring Boot application that is used to analyze dataset definition, adjust parameters of the dataset and generate and export realistic data to files.
+   2) Standalone runner that is used to run the benchmark on selected databases on a given dataset and queries. The runner is built independently and can be run without the Spring Boot application.
 
-# Run to end the benchmark, stop the databases if in Docker mode
-# and remove the generated data from the dbs images
-docker compose down -v
-```
+## Other useful documentation
 
-After the `generator` runs, you can find the generated data in `/data` folder.
+**--- In various stages of completion. ---**
 
-After the `importer` runs, you can find the data imported to the running instances of databases.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - describes top level architecture of the whole benchmark project and its components.
+- [docs/FLOW.md](docs/FLOW.md) - also describes the whole benchmark but fucuses more on data used in each step and their flow through the benchmark.
+- [docs/GENERATOR.md](docs/GENERATOR.md) - focuses more in detail in how the generator is implemented and how it works.
+- [docs/IMPORTING_DATASETS.md](docs/IMPORTING_DATASETS.md) - describes the process of how to import the generated datasets into the DBs.  
+- [docs/RUNNER_ARCHITECTURE.md](docs/RUNNER_ARCHITECTURE.md) - describes the architecture of the runner and how it works.
 
-After the `runner` runs, you can find the results in `/data/results.json`.
-
-Generated files in `/data` are not automatically deleted ofter Docker ends running.
-
-## Connecting to the DBs
-
-- All ports for the databases are moved from the standard ports to avoid clash
-  with local instances during development and benchmark usage.
-
-### MongoDB
-
-- From (e.g. Mongo Compass) connect to `mongodb://localhost:27018/`.
-- Authentication **TBD**, there is none right now
-
-### Neo4j
-
-- From (e.g. Neo4j Desktop) connect to `bolt://localhost:7688`.
-- Use username `neo4j` and password `oxm_password`.
-
-### PostgreSQL
-
-- From (e.g. DBeaver) connect to `jdbc:postgresql://localhost:5433/oxm_benchmark`.
-- Use username `postgre` and password `oxm_password`.
-
-## Config options
-
-Generator, importer and legacy pipeline settings are in `oxm_config.yaml` at the project root. The standalone
-runner uses `runner/runner-config.yaml`; its database connections are configured independently.
-
-### Mongo
-
-To use local instance of MongoDB instead of container change:
-
-```yaml
-importer:
-  mongo:
-    connection: mongodb://host.docker.internal:27017
-```
-
-Similarly, for the rest of the DBs.
 
 ## Building the Spring Boot app
 
