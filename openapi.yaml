@@ -549,6 +549,8 @@ components:
           $ref: "#/components/schemas/ValueDistribution"
         distribution:
           $ref: "#/components/schemas/FunctionDistribution"
+        regexPattern:
+          type: string
 
     FunctionDistribution:
       description: Functions for distribution definitions
@@ -912,6 +914,8 @@ components:
               type: array
               items:
                 $ref: "#/components/schemas/RelationshipInfo"
+            regexPattern:
+              type: string
 
     TableColumnValuesInfo:
       description: Detail info about values present in given column.

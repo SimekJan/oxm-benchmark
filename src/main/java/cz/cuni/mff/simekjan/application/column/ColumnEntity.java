@@ -73,4 +73,7 @@ public class ColumnEntity {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private TableEntity table;
+
+    @Column(name = "regex_pattern")
+    private String regexPattern;
 }

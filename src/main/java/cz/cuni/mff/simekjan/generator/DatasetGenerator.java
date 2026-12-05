@@ -175,11 +175,12 @@ public class DatasetGenerator {
                 }
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(),
                     foreignKey.unique() ? ColumnKind.UNIQUE_FOREIGN_KEY : ColumnKind.FOREIGN_KEY,
-                    referenced.getTable().getName(), referencedRows));
+                    referenced.getTable().getName(), referencedRows, null));
             } else if (column.isPartOfKey()) {
-                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.OWN_ID, null, 0));
+                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.OWN_ID, null, 0, null));
             } else {
-                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.VALUE, null, 0));
+                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.VALUE, null, 0,
+                    column.getRegexPattern()));
             }
         }
         return specs;
@@ -237,7 +238,7 @@ public class DatasetGenerator {
     }
 
     private record ColumnSpec(String name, ColumnDatatype datatype, ColumnKind kind,
-                              String referencedTable, long referencedRows) {
+                              String referencedTable, long referencedRows, String regexPattern) {
     }
 
     /**
@@ -265,7 +266,7 @@ public class DatasetGenerator {
                         case UNIQUE_FOREIGN_KEY ->
                             idValue(idGenerator.getId(column.referencedTable(), rowNumber), column.datatype());
                         // TODO: add support for generating values based on value distribution and constraints
-                        case VALUE -> generateValue(dataProvider, column.datatype());
+                        case VALUE -> generateValue(dataProvider, column.datatype(), column.regexPattern());
                     });
                 }
                 rows.add(row);
@@ -321,9 +322,11 @@ public class DatasetGenerator {
         }
     }
 
-    private static Object generateValue(DataProvider dataProvider, ColumnDatatype datatype) {
+    private static Object generateValue(DataProvider dataProvider, ColumnDatatype datatype, String regexPattern) {
         return switch (datatype) {
-            case STRING -> dataProvider.generateStringType();
+            case STRING -> regexPattern == null
+                ? dataProvider.generateStringType()
+                : dataProvider.generateStringType(regexPattern);
             case BOOLEAN -> dataProvider.generateBooleanType();
             case INTEGER -> dataProvider.generateIntegerType();
             case FLOAT -> dataProvider.generateFloatType();

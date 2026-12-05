@@ -91,6 +91,9 @@ public class ColumnServiceImpl implements ColumnService {
                 column.getValueDistribution().put(valueDistribution.getValue(), valueDistribution.getCount())
             );
         }
+        if (command.getRegexPattern() != null) {
+            column.setRegexPattern(command.getRegexPattern());
+        }
     }
 
     private ColumnEntity getColumnEntity(UUID columnId) {
