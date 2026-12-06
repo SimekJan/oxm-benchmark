@@ -56,4 +56,76 @@ docker compose exec -T mongo mongosh --quiet northwind --eval '
   }
   db.suppliers_relationships.createIndex({ suppliers_from_id: 1, suppliers_to_id: 1 }, { unique: true });
   db.order_product_relationships.createIndex({ orders_id: 1, products_id: 1 }, { unique: true });
+
+  db.orders.aggregate([
+    {
+      $lookup: {
+        from: "order_product_relationships",
+        localField: "id",
+        foreignField: "orders_id",
+        as: "relationships"
+      }
+    },
+    {
+      $lookup: {
+        from: "products",
+        localField: "relationships.products_id",
+        foreignField: "id",
+        as: "products"
+      }
+    },
+    {
+      $set: {
+        products: {
+          $map: {
+            input: "$products",
+            as: "product",
+            in: "$$product._id"
+          }
+        }
+      }
+    },
+    { $project: { _id: 1, products: 1 } }
+  ]).forEach(order => {
+    db.orders.updateOne(
+      { _id: order._id },
+      { $set: { products: order.products } }
+    );
+  });
+
+  db.products.aggregate([
+    {
+      $lookup: {
+        from: "order_product_relationships",
+        localField: "id",
+        foreignField: "products_id",
+        as: "relationships"
+      }
+    },
+    {
+      $lookup: {
+        from: "orders",
+        localField: "relationships.orders_id",
+        foreignField: "id",
+        as: "orders"
+      }
+    },
+    {
+      $set: {
+        orders: {
+          $map: {
+            input: "$orders",
+            as: "order",
+            in: "$$order._id"
+          }
+        }
+      }
+    },
+    { $project: { _id: 1, orders: 1 } }
+  ]).forEach(product => {
+    db.products.updateOne(
+      { _id: product._id },
+      { $set: { orders: product.orders } }
+    );
+  });
 '
