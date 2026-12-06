@@ -1,8 +1,8 @@
 # Importing datasets guide
 
-- For now **only PostgreSQL** is supported. Other databases will be supported in the future.
+- Prepared imports for the Northwind example are available for PostgreSQL and MongoDB.
 
-## Quick step-by-step guide
+## Quick step-by-step guide for PostgreSQL import
 
 1. Generate dataset into `/generatedData` (default)
 2. Connect to the Postgres Docker image (or your local installation)
@@ -48,7 +48,7 @@
 
 ### Copy-paste command to use prepared SQL script
 
-The prepared script creates and loads all seven example-submission tables from `./generatedData/csv`, then adds
+The prepared script creates and loads all eight example-submission tables from `./generatedData/csv`, then adds
 foreign keys and indexes. Generate CSV files named after those tables, with headers matching the column lists in the
 script. The PostgreSQL container mounts `./generatedData` read-only at `/generatedData`; start or recreate it with
 `docker compose up -d postgres` after changing the mount. Server-side `COPY` requires files readable by PostgreSQL.
@@ -59,7 +59,7 @@ docker compose exec -T postgres psql -U postgres -d postgres \
   < runner/example-submission/src/main/java/queries/northwind/hibernate/import/CreateTables.sql
 ```
 
-To delete the seven example-submission tables and their data, run this against the same database used for import:
+To delete the eight example-submission tables and their data, run this against the same database used for import:
 
 ```shell
 docker compose exec -T postgres psql -U postgres -d postgres \
@@ -91,3 +91,32 @@ CREATE INDEX ON my_table (created, id);   -- build once, at the end
 ANALYZE my_table;
 COMMIT;
 ```
+
+## Importing the Northwind example into MongoDB
+
+Generate the same CSV files used by the PostgreSQL import, then run these commands from the repository root:
+
+```shell
+docker compose up -d --wait mongo
+bash runner/example-submission/src/main/java/queries/northwind/mongo/import/import.sh
+```
+
+Compose mounts `./generatedData` read-only in the MongoDB container, which runs `mongoimport` against the
+`northwind` database. Each of the eight CSV files becomes a separate collection, including the two relationship
+tables. IDs and references are BSON 64-bit integers, dates are BSON dates at midnight UTC, and prices are doubles.
+Blank CSV fields are omitted. The script creates unique indexes for the primary keys and the same secondary
+indexes as the PostgreSQL script; MongoDB does not enforce foreign keys.
+
+The script refuses to run if any of these collections already exist. Imports are not transactional: if one fails,
+some collections may already have been created. To remove **all eight** Northwind collections before retrying,
+run the following command; other collections in the database are left untouched:
+
+```shell
+docker compose exec -T mongo mongosh --quiet northwind --eval '
+  for (const name of ["employees", "customers", "customers_details", "suppliers", "products",
+    "orders", "suppliers_relationships", "order_product_relationships"]) {
+    db.getCollection(name).drop();
+  }
+'
+```
+
