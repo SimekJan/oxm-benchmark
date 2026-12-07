@@ -16,3 +16,8 @@ runner:
         connection: jdbc:postgresql://localhost:5433/postgres
         username: postgres
         password: oxm_password
+    - id: mongo-springdata
+      database: mongo
+      backend: springdata-mongodb
+      connection:
+        connection: mongodb://localhost:27018/northwind
