@@ -56,8 +56,16 @@ public final class RunnerConfigLoader {
         ConfigFile file;
         try (var input = Files.newInputStream(configFile)) {
             JsonNode root = mapper.readTree(input);
-            if (root != null && root.path("runner") instanceof ObjectNode runner && !runner.has("sourceDir")) {
-                runner.put("sourceDir", DEFAULT_SOURCE_DIR);
+            if (root != null && root.path("runner") instanceof ObjectNode runner) {
+                if (!runner.has("sourceDir")) {
+                    runner.put("sourceDir", DEFAULT_SOURCE_DIR);
+                }
+                if (!runner.has("hibernateQueryDir")) {
+                    runner.put("hibernateQueryDir", ".");
+                }
+                if (!runner.has("mongoQueryDir")) {
+                    runner.put("mongoQueryDir", ".");
+                }
             }
             file = mapper.treeToValue(root, ConfigFile.class);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -74,9 +82,12 @@ public final class RunnerConfigLoader {
             throw new IllegalArgumentException("numberOfRuns and timeoutMs must be positive");
         }
         if (config.paramsFile().toString().isBlank() || config.sourceDir().toString().isBlank()
+            || config.hibernateQueryDir().toString().isBlank() || config.mongoQueryDir().toString().isBlank()
             || config.outputDir().toString().isBlank()) {
-            throw new IllegalArgumentException("paramsFile, sourceDir and outputDir must not be blank");
+            throw new IllegalArgumentException("Runner paths must not be blank");
         }
+        validateQueryDir(config.sourceDir(), config.hibernateQueryDir());
+        validateQueryDir(config.sourceDir(), config.mongoQueryDir());
         if (config.databases().isEmpty()) {
             throw new IllegalArgumentException("runner.databases must not be empty");
         }
@@ -113,7 +124,16 @@ public final class RunnerConfigLoader {
         }).toList();
 
         return new RunnerConfig(config.numberOfRuns(), config.warmup(), List.copyOf(config.queries()),
-            config.paramsFile(), config.sourceDir(), config.timeoutMs(), config.outputDir(), databases);
+            config.paramsFile(), config.sourceDir(), config.hibernateQueryDir(), config.mongoQueryDir(),
+            config.timeoutMs(), config.outputDir(), databases);
+    }
+
+    private static void validateQueryDir(Path sourceDir, Path queryDir) {
+        Path root = sourceDir.toAbsolutePath().normalize();
+        Path resolved = (queryDir.isAbsolute() ? queryDir : root.resolve(queryDir)).normalize();
+        if (!resolved.startsWith(root)) {
+            throw new IllegalArgumentException("Query directory must be inside sourceDir: " + queryDir);
+        }
     }
 
     private String expandEnvironment(String value) {

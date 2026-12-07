@@ -4,6 +4,8 @@ runner:
   queries: [ ]
   paramsFile: ./runner/example-submission/params.yaml
   sourceDir: ./runner/example-submission/src/main/java
+  hibernateQueryDir: queries/northwind/hibernate/queries
+  mongoQueryDir: queries/northwind/mongo/queries
   timeoutMs: 30000
   outputDir: ./runner/out
   databases:

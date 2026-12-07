@@ -2,12 +2,23 @@ package cz.cuni.mff.simekjan.runner.registration;
 
 import cz.cuni.mff.simekjan.runner.backend.mongodb.MongoQuery;
 
+import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Placeholder for Spring Data MongoDB submissions.
+ * Spring Data MongoDB classes discovered from a submitted source tree.
  */
-public final class MongoRegistration implements QueryRegistration {
+public final class MongoRegistration implements QueryRegistration, AutoCloseable {
+
+    private final Path sourceDir;
+    private final Path queryDir;
+    private Submission submission;
+    private Submission.Batch<MongoQuery<?>> batch;
+
+    public MongoRegistration(Path sourceDir, Path queryDir) {
+        this.sourceDir = sourceDir;
+        this.queryDir = queryDir;
+    }
 
     @Override
     public String backendId() {
@@ -16,6 +27,27 @@ public final class MongoRegistration implements QueryRegistration {
 
     @Override
     public List<MongoQuery<?>> queries() {
-        throw new UnsupportedOperationException("Spring Data MongoDB query registration is not implemented");
+        if (submission == null) {
+            submission = Submission.load(sourceDir, queryDir, MongoQuery.class, candidate -> false);
+        }
+        batch = submission.newBatch(MongoQuery.class::cast);
+        return batch.queries();
+    }
+
+    @Override
+    public List<Submission.Failure> failures() {
+        if (batch == null) {
+            throw new IllegalStateException("Queries have not been registered");
+        }
+        return batch.failures();
+    }
+
+    @Override
+    public void close() {
+        if (submission != null) {
+            submission.close();
+            submission = null;
+            batch = null;
+        }
     }
 }

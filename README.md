@@ -35,18 +35,19 @@ in the API methods.
 ## Standalone runner
 
 The standalone runner is built independently with `mvn -f runner/pom.xml package` and requires a JDK at runtime.
-Hibernate submissions are compiled at startup from `runner.sourceDir` (default:
+Submissions are compiled at startup from `runner.sourceDir` (default:
 `runner/example-submission/src/main/java`); changing a submission does not require rebuilding the runner.
 
 The submission contract:
 1. Put each Java source under `sourceDir/queries/`, with its path matching its `queries.*` package and class name.
-2. Implement `HibernateQuery<P>` for each query, including its ID, parameter type, ordering and `run` method.
+2. Implement `HibernateQuery<P>` or `MongoQuery<P>`, including its ID, parameter type, ordering and `run` method.
 3. Give every concrete query class a public no-argument constructor.
 4. Put `@Entity` classes and any helper or parameter classes in the same source tree.
 5. Use dependencies on the runner's runtime classpath; Lombok annotation processing is supported.
 
 Compilation errors report their source files and line numbers. Each query's discovery or execution failure is reported
 independently. Submissions are trusted Java code, not sandboxed.
+`hibernateQueryDir` and `mongoQueryDir` select discovery folders relative to `sourceDir`; both default to the source root.
 
 In IntelliJ IDEA, link `runner/pom.xml` as a Maven project (right-click the file and select **Add as Maven Project**),
 then reload Maven projects. This imports the runner's dependencies without combining the builds.
@@ -54,7 +55,7 @@ then reload Maven projects. This imports the runner's dependencies without combi
 From the repository root, set `PG_PASSWORD` and run the packaged application with
 `java -jar runner/target/oxm-benchmark-runner-1.0-SNAPSHOT.jar [runner-config.yaml]`.
 The optional configuration path defaults to `CONFIG_FILE` or `runner/runner-config.yaml`. Paths inside the
-configuration are relative to the working directory. The Hibernate backend creates a session factory using the
+configuration are relative to the working directory except the query discovery folders. The Hibernate backend creates a session factory using the
 configured JDBC connection and discovered entities; the runner opens a session and executes each query.
 After the run, `runner.outputDir/timings.json` contains one duration in nanoseconds for each successful measured
 query invocation, grouped by database and query in execution order. Warmup, parameter binding, and context creation

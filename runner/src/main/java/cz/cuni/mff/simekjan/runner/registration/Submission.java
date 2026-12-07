@@ -1,7 +1,6 @@
 package cz.cuni.mff.simekjan.runner.registration;
 
-import cz.cuni.mff.simekjan.runner.backend.hibernate.HibernateQuery;
-import jakarta.persistence.Entity;
+import cz.cuni.mff.simekjan.runner.api.Query;
 
 import javax.tools.Diagnostic;
 import javax.tools.DiagnosticCollector;
@@ -19,28 +18,31 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Function;
+import java.util.function.Predicate;
 
 /**
  * Compiled submission and its class loader, owned by a benchmark launch.
  */
-public final class HibernateSubmission implements AutoCloseable {
+public final class Submission implements AutoCloseable {
 
     private final Path output;
     private final URLClassLoader loader;
     private final List<Class<?>> queryClasses;
-    private final List<Class<?>> entities;
+    private final List<Class<?>> mappedClasses;
     private final List<Failure> failures;
 
-    private HibernateSubmission(Path output, URLClassLoader loader, List<Class<?>> queryClasses,
-                                List<Class<?>> entities, List<Failure> failures) {
+    private Submission(Path output, URLClassLoader loader, List<Class<?>> queryClasses,
+                       List<Class<?>> mappedClasses, List<Failure> failures) {
         this.output = output;
         this.loader = loader;
         this.queryClasses = List.copyOf(queryClasses);
-        this.entities = List.copyOf(entities);
+        this.mappedClasses = List.copyOf(mappedClasses);
         this.failures = List.copyOf(failures);
     }
 
-    public static HibernateSubmission load(Path sourceDir) {
+    public static Submission load(Path sourceDir, Path queryDir, Class<?> queryType,
+                                  Predicate<Class<?>> mappedClass) {
         JavaCompiler compiler = ToolProvider.getSystemJavaCompiler();
         if (compiler == null) {
             throw new IllegalStateException("A JDK with the Java compiler is required to compile submissions");
@@ -49,8 +51,14 @@ public final class HibernateSubmission implements AutoCloseable {
             throw new IllegalArgumentException("Submission source directory does not exist: " + sourceDir);
         }
         try {
+            Path root = sourceDir.toRealPath();
+            Path queryRoot = (queryDir.isAbsolute() ? queryDir : root.resolve(queryDir)).toRealPath();
+            if (!Files.isDirectory(queryRoot) || !queryRoot.startsWith(root)) {
+                throw new IllegalArgumentException("Query directory must be inside the submission source directory: "
+                    + queryDir);
+            }
             List<Path> sources;
-            try (var paths = Files.walk(sourceDir)) {
+            try (var paths = Files.walk(root)) {
                 sources = paths.filter(Files::isRegularFile)
                     .filter(path -> path.toString().endsWith(".java"))
                     .sorted().toList();
@@ -59,18 +67,18 @@ public final class HibernateSubmission implements AutoCloseable {
                 throw new IllegalArgumentException("No Java sources in submission: " + sourceDir);
             }
             for (Path source : sources) {
-                Path relative = sourceDir.relativize(source);
+                Path relative = root.relativize(source);
                 if (relative.getNameCount() < 2 || !relative.getName(0).toString().equals("queries")) {
                     throw new IllegalArgumentException("Submission source must be under queries/: " + source);
                 }
             }
-            Path output = Files.createTempDirectory("oxm-hibernate-submission-");
+            Path output = Files.createTempDirectory("oxm-submission-");
             try {
                 compile(compiler, sources, output);
                 URLClassLoader loader = new URLClassLoader(
-                    new java.net.URL[]{output.toUri().toURL()}, HibernateQuery.class.getClassLoader());
+                    new java.net.URL[]{output.toUri().toURL()}, Query.class.getClassLoader());
                 try {
-                    return discover(sourceDir, sources, output, loader);
+                    return discover(root, queryRoot, sources, output, loader, queryType, mappedClass);
                 } catch (Throwable failure) {
                     try {
                         loader.close();
@@ -121,10 +129,10 @@ public final class HibernateSubmission implements AutoCloseable {
             + diagnostic.getMessage(Locale.ROOT);
     }
 
-    private static HibernateSubmission discover(Path sourceDir, List<Path> sources, Path output,
-                                                URLClassLoader loader) {
+    private static Submission discover(Path sourceDir, Path queryDir, List<Path> sources, Path output,
+                                       URLClassLoader loader, Class<?> queryType, Predicate<Class<?>> mappedClass) {
         List<Class<?>> queryClasses = new ArrayList<>();
-        List<Class<?>> entities = new ArrayList<>();
+        List<Class<?>> mappedClasses = new ArrayList<>();
         List<Failure> failures = new ArrayList<>();
         for (Path source : sources) {
             String relative = sourceDir.relativize(source).toString();
@@ -138,10 +146,10 @@ public final class HibernateSubmission implements AutoCloseable {
                 if (candidate.getClassLoader() != loader) {
                     throw new IllegalStateException("Submission class shadows an application class: " + className);
                 }
-                if (candidate.isAnnotationPresent(Entity.class)) {
-                    entities.add(candidate);
+                if (mappedClass.test(candidate)) {
+                    mappedClasses.add(candidate);
                 }
-                if (HibernateQuery.class.isAssignableFrom(candidate)
+                if (source.startsWith(queryDir) && queryType.isAssignableFrom(candidate)
                     && !candidate.isInterface() && !Modifier.isAbstract(candidate.getModifiers())) {
                     queryClasses.add(candidate);
                 }
@@ -149,24 +157,24 @@ public final class HibernateSubmission implements AutoCloseable {
                 failures.add(new Failure(className, error));
             }
         }
-        return new HibernateSubmission(output, loader, queryClasses, entities, failures);
+        return new Submission(output, loader, queryClasses, mappedClasses, failures);
     }
 
-    public Batch newBatch() {
-        List<HibernateQuery<?>> queries = new ArrayList<>();
+    public <Q extends Query<?, ?>> Batch<Q> newBatch(Function<Object, Q> queryCast) {
+        List<Q> queries = new ArrayList<>();
         List<Failure> batchFailures = new ArrayList<>(failures);
         for (Class<?> candidate : queryClasses) {
             try {
-                queries.add(HibernateQuery.class.cast(candidate.getConstructor().newInstance()));
+                queries.add(queryCast.apply(candidate.getConstructor().newInstance()));
             } catch (Throwable error) {
                 batchFailures.add(new Failure(candidate.getName(), error));
             }
         }
-        return new Batch(List.copyOf(queries), List.copyOf(batchFailures));
+        return new Batch<>(List.copyOf(queries), List.copyOf(batchFailures));
     }
 
-    public List<Class<?>> entities() {
-        return entities;
+    public List<Class<?>> mappedClasses() {
+        return mappedClasses;
     }
 
     @Override
@@ -187,7 +195,7 @@ public final class HibernateSubmission implements AutoCloseable {
             }
         }
         if (error != null) {
-            throw new UncheckedIOException("Cannot clean up Hibernate submission", error);
+            throw new UncheckedIOException("Cannot clean up submission", error);
         }
     }
 
@@ -202,6 +210,6 @@ public final class HibernateSubmission implements AutoCloseable {
     public record Failure(String className, Throwable cause) {
     }
 
-    public record Batch(List<HibernateQuery<?>> queries, List<Failure> failures) {
+    public record Batch<Q extends Query<?, ?>>(List<Q> queries, List<Failure> failures) {
     }
 }

@@ -14,6 +14,8 @@ import java.util.Map;
  * @param queries      selected query IDs; empty selects all
  * @param paramsFile   path to query parameters
  * @param sourceDir    root of submitted Java sources
+ * @param hibernateQueryDir Hibernate query discovery directory relative to sourceDir
+ * @param mongoQueryDir Mongo query discovery directory relative to sourceDir
  * @param timeoutMs    requested query timeout in milliseconds
  * @param outputDir    report directory
  * @param databases    selected database entries
@@ -24,6 +26,8 @@ public record RunnerConfig(
     List<String> queries,
     Path paramsFile,
     Path sourceDir,
+    Path hibernateQueryDir,
+    Path mongoQueryDir,
     long timeoutMs,
     Path outputDir,
     List<Database> databases

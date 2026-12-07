@@ -6,8 +6,6 @@ import cz.cuni.mff.simekjan.runner.backend.BackendRegistry;
 import cz.cuni.mff.simekjan.runner.config.ParameterLoader;
 import cz.cuni.mff.simekjan.runner.config.RunnerConfig;
 import cz.cuni.mff.simekjan.runner.config.RunnerConfigLoader;
-import cz.cuni.mff.simekjan.runner.registration.HibernateRegistration;
-import cz.cuni.mff.simekjan.runner.registration.HibernateSubmission;
 import cz.cuni.mff.simekjan.runner.registration.RegistrationRegistry;
 import cz.cuni.mff.simekjan.runner.spi.ContextFactory;
 import org.junit.jupiter.api.AfterAll;
@@ -52,7 +50,7 @@ public final class BenchmarkTests {
     public Stream<DynamicTest> queries(Path configFile) {
         RunnerConfig config = new RunnerConfigLoader().load(configFile);
         outputDir = config.outputDir();
-        registry = new RegistrationRegistry(config.sourceDir());
+        registry = new RegistrationRegistry(config.sourceDir(), config.hibernateQueryDir(), config.mongoQueryDir());
         return queries(config, registry);
     }
 
@@ -111,10 +109,7 @@ public final class BenchmarkTests {
             }
             var registration = registry.get(database.backend());
             var registeredQueries = registration.queries();
-            registeredQueries.forEach(query ->
-                System.out.println("Loaded query for " + database.id() + ": " + query.getClass().getName()));
-            var failures = registration instanceof HibernateRegistration hibernate
-                ? hibernate.failures() : List.<HibernateSubmission.Failure>of();
+            var failures = registration.failures();
             if (registeredQueries.isEmpty() && failures.isEmpty()) {
                 throw new IllegalArgumentException("No queries registered for backend: " + database.backend());
             }
@@ -123,6 +118,8 @@ public final class BenchmarkTests {
                 () -> {
                     throw new AssertionError("Cannot load or instantiate " + failure.className(), failure.cause());
                 }));
+            registeredQueries.forEach(query ->
+                System.out.println("Loaded query for " + database.id() + ": " + query.getClass().getName()));
             return Stream.concat(queries(config, database, registeredQueries, registration.mappedClasses()), failedTests);
         }).toList();
         return tests.stream();

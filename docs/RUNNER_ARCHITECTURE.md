@@ -94,12 +94,15 @@ runner/example-submission/src/main/java/
 
 Set `runner.sourceDir` to use another source root. Paths under that root must match the Java packages, all of which
 must begin with `queries` (for example `queries/sales/Orders.java` declares `queries.sales.Orders`). Each concrete
-query implements `HibernateQuery` and has a public no-argument constructor; classes annotated with
+query implements `HibernateQuery` or `MongoQuery` and has a public no-argument constructor; classes annotated with
 `jakarta.persistence.Entity` are discovered as entities. Helpers and parameter classes belong in the same tree.
 The runner compiles all sources together with the application runtime classpath, including Lombok's explicitly
 enabled processor, and loads them with a parent-first class loader. Submission class names must not collide with
 application classes. A compilation failure rejects the submission with file and line diagnostics; per-class
 discovery and constructor failures are reported independently. A JDK is required.
+
+`hibernateQueryDir` and `mongoQueryDir` select discovery folders relative to the shared source root, defaulting to
+that root.
 
 `RegistrationRegistry` maps backend IDs to query registrations. The test factory selects a registration for each
 configured `runner.databases` entry, in configuration order, and creates a separate test for each entry and query.
@@ -151,6 +154,8 @@ runner:
   queries: []                     # Empty selects all registered queries.
   paramsFile: ./runner/example-submission/params.yaml
   sourceDir: ./runner/example-submission/src/main/java
+  hibernateQueryDir: queries/northwind/hibernate/queries
+  mongoQueryDir: queries/northwind/mongo/queries
   timeoutMs: 30000
   outputDir: ./runner/out
   databases:
@@ -168,10 +173,10 @@ runner:
 string values may reference environment variables as `${NAME}`. Undefined variables are errors. Never put credentials
 in reports or logs.
 
-All fields shown above except `sourceDir` are required; its default is
-`runner/example-submission/src/main/java`. The `queries` list contains unique, non-empty IDs; an empty list selects
+All fields shown above except `sourceDir`, `hibernateQueryDir`, and `mongoQueryDir` are required; the default source root
+is `runner/example-submission/src/main/java`. The `queries` list contains unique, non-empty IDs; an empty list selects
 all registered queries.
-Relative paths resolve from the runner's working directory, not the configuration file's directory. The provided
+Other relative paths resolve from the runner's working directory, not the configuration file's directory. The provided
 example paths assume the repository root as the working directory.
 
 ## Execution

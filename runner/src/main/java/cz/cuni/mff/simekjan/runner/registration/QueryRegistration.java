@@ -20,6 +20,13 @@ public interface QueryRegistration {
     List<? extends Query<?, ?>> queries();
 
     /**
+     * @return list of errors during query discovery
+     */
+    default List<Submission.Failure> failures() {
+        return List.of();
+    }
+
+    /**
      * @return submission classes needed to configure the backend
      */
     default List<Class<?>> mappedClasses() {

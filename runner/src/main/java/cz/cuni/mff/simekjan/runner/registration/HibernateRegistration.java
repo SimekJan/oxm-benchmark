@@ -1,6 +1,7 @@
 package cz.cuni.mff.simekjan.runner.registration;
 
 import cz.cuni.mff.simekjan.runner.backend.hibernate.HibernateQuery;
+import jakarta.persistence.Entity;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -11,11 +12,17 @@ import java.util.List;
 public final class HibernateRegistration implements QueryRegistration, AutoCloseable {
     
     private final Path sourceDir;
-    private HibernateSubmission submission;
-    private HibernateSubmission.Batch batch;
+    private final Path queryDir;
+    private Submission submission;
+    private Submission.Batch<HibernateQuery<?>> batch;
 
     public HibernateRegistration(Path sourceDir) {
+        this(sourceDir, Path.of("."));
+    }
+
+    public HibernateRegistration(Path sourceDir, Path queryDir) {
         this.sourceDir = sourceDir;
+        this.queryDir = queryDir;
     }
 
     @Override
@@ -25,12 +32,12 @@ public final class HibernateRegistration implements QueryRegistration, AutoClose
 
     @Override
     public List<HibernateQuery<?>> queries() {
-        batch = submission().newBatch();
+        batch = submission().newBatch(HibernateQuery.class::cast);
         return batch.queries();
     }
 
     public List<Class<?>> entities() {
-        return submission().entities();
+        return submission().mappedClasses();
     }
 
     @Override
@@ -38,16 +45,18 @@ public final class HibernateRegistration implements QueryRegistration, AutoClose
         return entities();
     }
 
-    public List<HibernateSubmission.Failure> failures() {
+    @Override
+    public List<Submission.Failure> failures() {
         if (batch == null) {
             throw new IllegalStateException("Queries have not been registered");
         }
         return batch.failures();
     }
 
-    private HibernateSubmission submission() {
+    private Submission submission() {
         if (submission == null) {
-            submission = HibernateSubmission.load(sourceDir);
+            submission = Submission.load(sourceDir, queryDir, HibernateQuery.class,
+                candidate -> candidate.isAnnotationPresent(Entity.class));
         }
         return submission;
     }
