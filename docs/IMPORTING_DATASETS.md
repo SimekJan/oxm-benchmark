@@ -1,6 +1,6 @@
 # Importing datasets guide
 
-- Prepared imports for the Northwind example are available for PostgreSQL and MongoDB.
+- Prepared imports for the Northwind example are available for PostgreSQL, MongoDB, and Neo4j.
 
 ## Quick step-by-step guide for PostgreSQL import
 
@@ -120,3 +120,43 @@ docker compose exec -T mongo mongosh --quiet northwind --eval '
 '
 ```
 
+## Importing the Northwind example into Neo4j
+
+Generate the same eight CSV files used by the PostgreSQL import. Start or recreate Neo4j so the read-only
+`generatedData` mount and import directory configuration are applied, then run:
+
+```shell
+docker compose up -d --wait neo4j
+bash runner/example-submission/src/main/java/queries/northwind/neo4j/import/import.sh
+```
+
+The script imports into the default `neo4j` database using the credentials in `compose.yaml`. It creates
+`Employee`, `Customer`, `CustomerDetail`, `Supplier`, `Product`,
+and `Order` nodes. Their `id` properties are the numeric primary keys from the CSVs, distinct from
+the business keys such as `customer_id`. Numeric foreign keys and both relationship CSVs refer to these
+primary keys, matching the PostgreSQL foreign keys.
+
+Relationships are stored as native graph edges: `REPORTS_TO`, `DETAILS_OF`, `SUPPLIES`, `PLACED`, `HANDLED`,
+`SUPPLIES_TO`, and `CONTAINS`. For example, traverse products in an order with
+`MATCH (o:Order)-[:CONTAINS]->(p:Product) RETURN o, p`.
+The import creates uniqueness constraints on the node IDs and indexes on the five business keys.
+
+The script refuses to run when Northwind nodes already exist. It also fails on existing schema objects with
+the same names, or on missing relationship endpoints. The load uses separate batched transactions, so a failed
+import can leave nodes and schema objects behind. To remove the imported nodes and named indexes and constraints
+before retrying, run:
+
+```shell
+docker compose exec -T neo4j cypher-shell -u neo4j -p oxm_password --fail-fast \
+  < runner/example-submission/src/main/java/queries/northwind/neo4j/import/cleanup.cypher
+```
+
+Cleanup deletes **every node** with any of the six labels listed above, even if the node belongs to another dataset 
+or has other labels. It also deletes
+**all relationships attached to those nodes**, including relationships to other data. Use a dedicated database
+or check for other data using these labels before running it. Other nodes and schema objects are left untouched.
+Cleanup runs in batches and can be rerun after an interruption.
+
+Cypher `LOAD CSV` is convenient for this online, example-sized import. For a very large initial load into a
+new offline database, consider `neo4j-admin database import` instead; it requires data in its bulk-import
+format and a different database lifecycle.

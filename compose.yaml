@@ -22,9 +22,11 @@ services:
       - "7688:7687"
     environment:
       NEO4J_AUTH: neo4j/oxm_password
+      NEO4J_server_directories_import: /generatedData
     volumes:
       - neo4j_data:/data
       - neo4j_logs:/logs
+      - ./generatedData:/generatedData:ro
     healthcheck:
       test:
         [
