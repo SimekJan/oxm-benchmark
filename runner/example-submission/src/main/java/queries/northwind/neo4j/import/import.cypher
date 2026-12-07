@@ -71,7 +71,7 @@ WITH row WHERE row.reports_to IS NOT NULL AND row.reports_to <> ''
 CALL (row) {
   MATCH (employee:Employee {id: toInteger(row.id)})
   OPTIONAL MATCH (manager:Employee {id: toInteger(row.reports_to)})
-  CREATE (employee)-[:REPORTS_TO]->(manager)
+  CREATE (employee)-[:employee_reports_to]->(manager)
 } IN TRANSACTIONS OF 1000 ROWS;
 
 LOAD CSV WITH HEADERS FROM 'file:///csv/customers_details_0.csv' AS row
@@ -79,7 +79,7 @@ WITH row WHERE row.customer_id IS NOT NULL AND row.customer_id <> ''
 CALL (row) {
   MATCH (detail:CustomerDetail {id: toInteger(row.id)})
   OPTIONAL MATCH (customer:Customer {id: toInteger(row.customer_id)})
-  CREATE (detail)-[:DETAILS_OF]->(customer)
+  CREATE (detail)-[:customer_customer_detail]->(customer)
 } IN TRANSACTIONS OF 1000 ROWS;
 
 LOAD CSV WITH HEADERS FROM 'file:///csv/products_0.csv' AS row
@@ -87,7 +87,7 @@ WITH row WHERE row.supplier_id IS NOT NULL AND row.supplier_id <> ''
 CALL (row) {
   MATCH (product:Product {id: toInteger(row.id)})
   OPTIONAL MATCH (supplier:Supplier {id: toInteger(row.supplier_id)})
-  CREATE (supplier)-[:SUPPLIES]->(product)
+  CREATE (product)-[:product_supplier]->(supplier)
 } IN TRANSACTIONS OF 1000 ROWS;
 
 LOAD CSV WITH HEADERS FROM 'file:///csv/orders_0.csv' AS row
@@ -95,7 +95,7 @@ WITH row WHERE row.customer_id IS NOT NULL AND row.customer_id <> ''
 CALL (row) {
   MATCH (order:Order {id: toInteger(row.id)})
   OPTIONAL MATCH (customer:Customer {id: toInteger(row.customer_id)})
-  CREATE (customer)-[:PLACED]->(order)
+  CREATE (order)-[:orders_customer]->(customer)
 } IN TRANSACTIONS OF 1000 ROWS;
 
 LOAD CSV WITH HEADERS FROM 'file:///csv/orders_0.csv' AS row
@@ -103,19 +103,19 @@ WITH row WHERE row.employee_id IS NOT NULL AND row.employee_id <> ''
 CALL (row) {
   MATCH (order:Order {id: toInteger(row.id)})
   OPTIONAL MATCH (employee:Employee {id: toInteger(row.employee_id)})
-  CREATE (employee)-[:HANDLED]->(order)
+  CREATE (order)-[:orders_employee]->(employee)
 } IN TRANSACTIONS OF 1000 ROWS;
 
 LOAD CSV WITH HEADERS FROM 'file:///csv/suppliers_relationships_0.csv' AS row
 CALL (row) {
   OPTIONAL MATCH (source:Supplier {id: toInteger(row.suppliers_from_id)})
   OPTIONAL MATCH (target:Supplier {id: toInteger(row.suppliers_to_id)})
-  CREATE (source)-[:SUPPLIES_TO]->(target)
+  CREATE (source)-[:suppliers_relationships]->(target)
 } IN TRANSACTIONS OF 1000 ROWS;
 
 LOAD CSV WITH HEADERS FROM 'file:///csv/order_product_relationships_0.csv' AS row
 CALL (row) {
   OPTIONAL MATCH (order:Order {id: toInteger(row.orders_id)})
   OPTIONAL MATCH (product:Product {id: toInteger(row.products_id)})
-  CREATE (order)-[:CONTAINS]->(product)
+  CREATE (order)-[:order_product_relationships]->(product)
 } IN TRANSACTIONS OF 1000 ROWS;

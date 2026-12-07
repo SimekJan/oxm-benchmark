@@ -136,9 +136,10 @@ and `Order` nodes. Their `id` properties are the numeric primary keys from the C
 the business keys such as `customer_id`. Numeric foreign keys and both relationship CSVs refer to these
 primary keys, matching the PostgreSQL foreign keys.
 
-Relationships are stored as native graph edges: `REPORTS_TO`, `DETAILS_OF`, `SUPPLIES`, `PLACED`, `HANDLED`,
-`SUPPLIES_TO`, and `CONTAINS`. For example, traverse products in an order with
-`MATCH (o:Order)-[:CONTAINS]->(p:Product) RETURN o, p`.
+Relationships are stored as native graph edges with the names and directions in the Northwind schema:
+`employee_reports_to`, `customer_customer_detail`, `product_supplier`, `orders_customer`, `orders_employee`,
+`suppliers_relationships`, and `order_product_relationships`. For example, traverse products in an order with
+`MATCH (o:Order)-[:order_product_relationships]->(p:Product) RETURN o, p`.
 The import creates uniqueness constraints on the node IDs and indexes on the five business keys.
 
 The script refuses to run when Northwind nodes already exist. It also fails on existing schema objects with
