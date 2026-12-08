@@ -94,8 +94,8 @@ runner/example-submission/src/main/java/
 
 Set `runner.sourceDir` to use another source root. Paths under that root must match the Java packages, all of which
 must begin with `queries` (for example `queries/sales/Orders.java` declares `queries.sales.Orders`). Each concrete
-query implements `HibernateQuery`, `MongoQuery` or `Neo4jQuery` and has a public no-argument constructor; classes annotated with
-`jakarta.persistence.Entity` are discovered as entities. Helpers and parameter classes belong in the same tree.
+query implements `HibernateQuery`, `MongoQuery` or `Neo4jQuery` and has a public no-argument constructor; Hibernate
+`@Entity` and Neo4j `@Node` classes are discovered as entities throughout the source tree. Helpers and parameter classes belong in the same tree.
 The runner compiles all sources together with the application runtime classpath, including Lombok's explicitly
 enabled processor, and loads them with a parent-first class loader. Submission class names must not collide with
 application classes. A compilation failure rejects the submission with file and line diagnostics; per-class

@@ -1,6 +1,7 @@
 package cz.cuni.mff.simekjan.runner.registration;
 
 import cz.cuni.mff.simekjan.runner.backend.neo4j.Neo4jQuery;
+import org.springframework.data.neo4j.core.schema.Node;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -27,11 +28,15 @@ public final class Neo4jRegistration implements QueryRegistration, AutoCloseable
 
     @Override
     public List<Neo4jQuery<?>> queries() {
-        if (submission == null) {
-            submission = Submission.load(sourceDir, queryDir, Neo4jQuery.class, candidate -> false);
-        }
-        batch = submission.newBatch(Neo4jQuery.class::cast);
+        ensureSubmission();
+        batch = submission.newBatch(query -> (Neo4jQuery<?>) query);
         return batch.queries();
+    }
+
+    @Override
+    public List<Class<?>> mappedClasses() {
+        ensureSubmission();
+        return submission.mappedClasses();
     }
 
     @Override
@@ -40,6 +45,13 @@ public final class Neo4jRegistration implements QueryRegistration, AutoCloseable
             throw new IllegalStateException("Queries have not been registered");
         }
         return batch.failures();
+    }
+
+    private void ensureSubmission() {
+        if (submission == null) {
+            submission = Submission.load(sourceDir, queryDir, Neo4jQuery.class,
+                candidate -> candidate.isAnnotationPresent(Node.class));
+        }
     }
 
     @Override

@@ -42,12 +42,13 @@ The submission contract:
 1. Put each Java source under `sourceDir/queries/`, with its path matching its `queries.*` package and class name.
 2. Implement `HibernateQuery<P>`, `MongoQuery<P>` or `Neo4jQuery<P>`, including its ID, parameter type, ordering and `run` method.
 3. Give every concrete query class a public no-argument constructor.
-4. Put `@Entity` classes and any helper or parameter classes in the same source tree.
+4. Put Hibernate `@Entity` classes, Neo4j `@Node` classes, and any helper or parameter classes in the same source tree.
 5. Use dependencies on the runner's runtime classpath; Lombok annotation processing is supported.
 
 Compilation errors report their source files and line numbers. Each query's discovery or execution failure is reported
 independently. Submissions are trusted Java code, not sandboxed.
 `hibernateQueryDir`, `mongoQueryDir` and `neo4jQueryDir` select discovery folders relative to `sourceDir`; they default to the source root.
+Entity discovery covers the entire source tree.
 An empty or missing discovery folder skips queries for configured databases using that backend. At least one query must
 run successfully for the benchmark to succeed.
 
