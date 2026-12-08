@@ -62,6 +62,8 @@ configuration are relative to the working directory except the query discovery f
 configured JDBC connection and discovered entities; the runner opens a session and executes each query.
 The Neo4j backend uses the configured Bolt connection, optional username and password (both required if either is set),
 and discovered `@Node` classes to create a Spring Data Neo4j template.
+The MongoDB backend uses a MongoDB connection URI containing the database name and, if needed, credentials,
+with discovered `@Document` classes to create a MongoDB template.
 After the run, `runner.outputDir/timings.json` contains one entry per database and query, with separate nanosecond
 durations for each parameter set and measured repetition. Warmup, parameter binding, and context creation and cleanup
 are excluded. Results from successful invocations are retained even if another query fails.
