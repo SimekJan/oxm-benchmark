@@ -6,6 +6,7 @@ runner:
   sourceDir: ./runner/example-submission/src/main/java
   hibernateQueryDir: queries/northwind/hibernate/queries
   mongoQueryDir: queries/northwind/mongo/queries
+  neo4jQueryDir: queries/northwind/neo4j/queries
   timeoutMs: 30000
   outputDir: ./runner/out
   databases:
@@ -21,3 +22,10 @@ runner:
       backend: springdata-mongodb
       connection:
         connection: mongodb://localhost:27018/northwind
+    - id: neo4j-springdata
+      database: neo4j
+      backend: springdata-neo4j
+      connection:
+        connection: bolt://localhost:7688
+        username: neo4j
+        password: oxm_password

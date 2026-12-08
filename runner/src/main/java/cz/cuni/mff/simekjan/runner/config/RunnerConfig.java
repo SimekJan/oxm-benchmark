@@ -16,6 +16,7 @@ import java.util.Map;
  * @param sourceDir    root of submitted Java sources
  * @param hibernateQueryDir Hibernate query discovery directory relative to sourceDir
  * @param mongoQueryDir Mongo query discovery directory relative to sourceDir
+ * @param neo4jQueryDir Neo4j query discovery directory relative to sourceDir
  * @param timeoutMs    requested query timeout in milliseconds
  * @param outputDir    report directory
  * @param databases    selected database entries
@@ -28,6 +29,7 @@ public record RunnerConfig(
     Path sourceDir,
     Path hibernateQueryDir,
     Path mongoQueryDir,
+    Path neo4jQueryDir,
     long timeoutMs,
     Path outputDir,
     List<Database> databases

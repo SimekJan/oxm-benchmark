@@ -50,7 +50,8 @@ public final class BenchmarkTests {
     public Stream<DynamicTest> queries(Path configFile) {
         RunnerConfig config = new RunnerConfigLoader().load(configFile);
         outputDir = config.outputDir();
-        registry = new RegistrationRegistry(config.sourceDir(), config.hibernateQueryDir(), config.mongoQueryDir());
+        registry = new RegistrationRegistry(config.sourceDir(), config.hibernateQueryDir(), config.mongoQueryDir(),
+            config.neo4jQueryDir());
         return queries(config, registry);
     }
 

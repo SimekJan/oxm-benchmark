@@ -40,14 +40,14 @@ Submissions are compiled at startup from `runner.sourceDir` (default:
 
 The submission contract:
 1. Put each Java source under `sourceDir/queries/`, with its path matching its `queries.*` package and class name.
-2. Implement `HibernateQuery<P>` or `MongoQuery<P>`, including its ID, parameter type, ordering and `run` method.
+2. Implement `HibernateQuery<P>`, `MongoQuery<P>` or `Neo4jQuery<P>`, including its ID, parameter type, ordering and `run` method.
 3. Give every concrete query class a public no-argument constructor.
 4. Put `@Entity` classes and any helper or parameter classes in the same source tree.
 5. Use dependencies on the runner's runtime classpath; Lombok annotation processing is supported.
 
 Compilation errors report their source files and line numbers. Each query's discovery or execution failure is reported
 independently. Submissions are trusted Java code, not sandboxed.
-`hibernateQueryDir` and `mongoQueryDir` select discovery folders relative to `sourceDir`; both default to the source root.
+`hibernateQueryDir`, `mongoQueryDir` and `neo4jQueryDir` select discovery folders relative to `sourceDir`; they default to the source root.
 
 In IntelliJ IDEA, link `runner/pom.xml` as a Maven project (right-click the file and select **Add as Maven Project**),
 then reload Maven projects. This imports the runner's dependencies without combining the builds.

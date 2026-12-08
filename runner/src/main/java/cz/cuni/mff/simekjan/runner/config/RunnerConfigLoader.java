@@ -66,6 +66,9 @@ public final class RunnerConfigLoader {
                 if (!runner.has("mongoQueryDir")) {
                     runner.put("mongoQueryDir", ".");
                 }
+                if (!runner.has("neo4jQueryDir")) {
+                    runner.put("neo4jQueryDir", ".");
+                }
             }
             file = mapper.treeToValue(root, ConfigFile.class);
         } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
@@ -83,11 +86,13 @@ public final class RunnerConfigLoader {
         }
         if (config.paramsFile().toString().isBlank() || config.sourceDir().toString().isBlank()
             || config.hibernateQueryDir().toString().isBlank() || config.mongoQueryDir().toString().isBlank()
+            || config.neo4jQueryDir().toString().isBlank()
             || config.outputDir().toString().isBlank()) {
             throw new IllegalArgumentException("Runner paths must not be blank");
         }
         validateQueryDir(config.sourceDir(), config.hibernateQueryDir());
         validateQueryDir(config.sourceDir(), config.mongoQueryDir());
+        validateQueryDir(config.sourceDir(), config.neo4jQueryDir());
         if (config.databases().isEmpty()) {
             throw new IllegalArgumentException("runner.databases must not be empty");
         }
@@ -124,7 +129,7 @@ public final class RunnerConfigLoader {
         }).toList();
 
         return new RunnerConfig(config.numberOfRuns(), config.warmup(), List.copyOf(config.queries()),
-            config.paramsFile(), config.sourceDir(), config.hibernateQueryDir(), config.mongoQueryDir(),
+            config.paramsFile(), config.sourceDir(), config.hibernateQueryDir(), config.mongoQueryDir(), config.neo4jQueryDir(),
             config.timeoutMs(), config.outputDir(), databases);
     }
 

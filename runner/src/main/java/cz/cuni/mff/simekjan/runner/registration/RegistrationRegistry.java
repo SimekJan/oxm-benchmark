@@ -13,12 +13,12 @@ public final class RegistrationRegistry implements AutoCloseable {
     private final Map<String, QueryRegistration> registrations;
 
     public RegistrationRegistry(Path sourceDir) {
-        this(sourceDir, Path.of("."), Path.of("."));
+        this(sourceDir, Path.of("."), Path.of("."), Path.of("."));
     }
 
-    public RegistrationRegistry(Path sourceDir, Path hibernateQueryDir, Path mongoQueryDir) {
+    public RegistrationRegistry(Path sourceDir, Path hibernateQueryDir, Path mongoQueryDir, Path neo4jQueryDir) {
         this(List.of(new HibernateRegistration(sourceDir, hibernateQueryDir),
-            new MongoRegistration(sourceDir, mongoQueryDir), new Neo4jRegistration()));
+            new MongoRegistration(sourceDir, mongoQueryDir), new Neo4jRegistration(sourceDir, neo4jQueryDir)));
     }
 
     public RegistrationRegistry(List<? extends QueryRegistration> registrations) {
