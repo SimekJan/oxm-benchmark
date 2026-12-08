@@ -1,6 +1,7 @@
-package cz.cuni.mff.simekjan.runner.registration;
+package cz.cuni.mff.simekjan.runner.backend.hibernate;
 
-import cz.cuni.mff.simekjan.runner.backend.hibernate.HibernateQuery;
+import cz.cuni.mff.simekjan.runner.registration.QueryRegistration;
+import cz.cuni.mff.simekjan.runner.registration.Submission;
 import jakarta.persistence.Entity;
 
 import java.nio.file.Path;

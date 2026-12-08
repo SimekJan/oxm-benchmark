@@ -1,5 +1,6 @@
 package cz.cuni.mff.simekjan.runner.registration;
 
+import cz.cuni.mff.simekjan.runner.backend.hibernate.HibernateRegistration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 

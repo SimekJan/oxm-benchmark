@@ -1,35 +1,36 @@
-package cz.cuni.mff.simekjan.runner.registration;
+package cz.cuni.mff.simekjan.runner.backend.mongodb;
 
-import cz.cuni.mff.simekjan.runner.backend.neo4j.Neo4jQuery;
-import org.springframework.data.neo4j.core.schema.Node;
+import cz.cuni.mff.simekjan.runner.registration.QueryRegistration;
+import cz.cuni.mff.simekjan.runner.registration.Submission;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.nio.file.Path;
 import java.util.List;
 
 /**
- * Spring Data Neo4j classes discovered from a submitted source tree.
+ * Spring Data MongoDB classes discovered from a submitted source tree.
  */
-public final class Neo4jRegistration implements QueryRegistration, AutoCloseable {
+public final class MongoRegistration implements QueryRegistration, AutoCloseable {
 
     private final Path sourceDir;
     private final Path queryDir;
     private Submission submission;
-    private Submission.Batch<Neo4jQuery<?>> batch;
+    private Submission.Batch<MongoQuery<?>> batch;
 
-    public Neo4jRegistration(Path sourceDir, Path queryDir) {
+    public MongoRegistration(Path sourceDir, Path queryDir) {
         this.sourceDir = sourceDir;
         this.queryDir = queryDir;
     }
 
     @Override
     public String backendId() {
-        return "springdata-neo4j";
+        return "springdata-mongodb";
     }
 
     @Override
-    public List<Neo4jQuery<?>> queries() {
+    public List<MongoQuery<?>> queries() {
         ensureSubmission();
-        batch = submission.newBatch(query -> (Neo4jQuery<?>) query);
+        batch = submission.newBatch(query -> (MongoQuery<?>) query);
         return batch.queries();
     }
 
@@ -49,8 +50,8 @@ public final class Neo4jRegistration implements QueryRegistration, AutoCloseable
 
     private void ensureSubmission() {
         if (submission == null) {
-            submission = Submission.load(sourceDir, queryDir, Neo4jQuery.class,
-                candidate -> candidate.isAnnotationPresent(Node.class));
+            submission = Submission.load(sourceDir, queryDir, MongoQuery.class,
+                candidate -> candidate.isAnnotationPresent(Document.class));
         }
     }
 

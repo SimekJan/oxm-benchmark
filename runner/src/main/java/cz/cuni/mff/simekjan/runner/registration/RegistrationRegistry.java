@@ -1,5 +1,9 @@
 package cz.cuni.mff.simekjan.runner.registration;
 
+import cz.cuni.mff.simekjan.runner.backend.hibernate.HibernateRegistration;
+import cz.cuni.mff.simekjan.runner.backend.mongodb.MongoRegistration;
+import cz.cuni.mff.simekjan.runner.backend.neo4j.Neo4jRegistration;
+
 import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
