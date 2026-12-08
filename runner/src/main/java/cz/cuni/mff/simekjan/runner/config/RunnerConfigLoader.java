@@ -81,6 +81,9 @@ public final class RunnerConfigLoader {
             throw new IllegalArgumentException("Runner configuration is missing");
         }
         RunnerConfig config = file.runner();
+        if (config.warmupRuns() < 0) {
+            throw new IllegalArgumentException("warmupRuns must not be negative");
+        }
         if (config.numberOfRuns() <= 0 || config.timeoutMs() <= 0) {
             throw new IllegalArgumentException("numberOfRuns and timeoutMs must be positive");
         }
@@ -128,7 +131,7 @@ public final class RunnerConfigLoader {
                 Map.copyOf(connection));
         }).toList();
 
-        return new RunnerConfig(config.numberOfRuns(), config.warmup(), List.copyOf(config.queries()),
+        return new RunnerConfig(config.numberOfRuns(), config.warmupRuns(), List.copyOf(config.queries()),
             config.paramsFile(), config.sourceDir(), config.hibernateQueryDir(), config.mongoQueryDir(), config.neo4jQueryDir(),
             config.timeoutMs(), config.outputDir(), databases);
     }

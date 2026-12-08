@@ -1,6 +1,6 @@
 runner:
   numberOfRuns: 20
-  warmup: true
+  warmupRuns: 5
   queries: [ ]
   paramsFile: ./runner/example-submission/params.yaml
   sourceDir: ./runner/example-submission/src/main/java

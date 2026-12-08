@@ -150,7 +150,7 @@ populated by the import scripts. Add only the entries to run; their order determ
 ```yaml
 runner:
   numberOfRuns: 20
-  warmup: true
+  warmupRuns: 1
   queries: []                     # Empty selects all registered queries.
   paramsFile: ./runner/example-submission/params.yaml
   sourceDir: ./runner/example-submission/src/main/java

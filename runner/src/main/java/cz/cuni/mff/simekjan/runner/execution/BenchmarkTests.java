@@ -138,7 +138,7 @@ public final class BenchmarkTests {
                                 .createContextFactory(database.connection(), mappedClasses));
                         try (var context = factory.open()) {
                             execute(database, prepare(query, config.paramsFile()), context.value(),
-                                config.numberOfRuns(), config.warmup());
+                                config.numberOfRuns(), config.warmupRuns());
                         }
                     } catch (Throwable failure) {
                         throw new AssertionError("Query failed: " + query.getClass().getName(), failure);
@@ -147,14 +147,14 @@ public final class BenchmarkTests {
     }
 
     <C, P> void execute(RunnerConfig.Database database, PreparedQuery<C, P> prepared, Object context,
-                        int numberOfRuns, boolean warmup) {
-        execute(database, prepared, context, numberOfRuns, warmup, System::nanoTime);
+                        int numberOfRuns, int warmupRuns) {
+        execute(database, prepared, context, numberOfRuns, warmupRuns, System::nanoTime);
     }
 
     <C, P> void execute(RunnerConfig.Database database, PreparedQuery<C, P> prepared, Object context,
-                        int numberOfRuns, boolean warmup, LongSupplier nanoTime) {
+                        int numberOfRuns, int warmupRuns, LongSupplier nanoTime) {
         C typedContext = prepared.query().contextType().cast(context);
-        if (warmup) {
+        for (int warmup = 0; warmup < warmupRuns; warmup++) {
             prepared.query().run(typedContext, prepared.params());
         }
         Measurement measurement = null;

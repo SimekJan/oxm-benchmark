@@ -10,7 +10,7 @@ import java.util.Map;
  * Settings for a benchmark run.
  *
  * @param numberOfRuns measured repetitions per query
- * @param warmup       whether to run a discarded warm-up
+ * @param warmupRuns   discarded warm-up repetitions per query (0 disables)
  * @param queries      selected query IDs; empty selects all
  * @param paramsFile   path to query parameters
  * @param sourceDir    root of submitted Java sources
@@ -23,7 +23,7 @@ import java.util.Map;
  */
 public record RunnerConfig(
     int numberOfRuns,
-    boolean warmup,
+    int warmupRuns,
     List<String> queries,
     Path paramsFile,
     Path sourceDir,
