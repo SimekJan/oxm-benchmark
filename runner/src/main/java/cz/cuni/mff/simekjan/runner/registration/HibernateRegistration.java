@@ -32,12 +32,14 @@ public final class HibernateRegistration implements QueryRegistration, AutoClose
 
     @Override
     public List<HibernateQuery<?>> queries() {
-        batch = submission().newBatch(HibernateQuery.class::cast);
+        ensureSubmission();
+        batch = submission.newBatch(query -> (HibernateQuery<?>) query);
         return batch.queries();
     }
 
     public List<Class<?>> entities() {
-        return submission().mappedClasses();
+        ensureSubmission();
+        return submission.mappedClasses();
     }
 
     @Override
@@ -53,12 +55,11 @@ public final class HibernateRegistration implements QueryRegistration, AutoClose
         return batch.failures();
     }
 
-    private Submission submission() {
+    private void ensureSubmission() {
         if (submission == null) {
             submission = Submission.load(sourceDir, queryDir, HibernateQuery.class,
                 candidate -> candidate.isAnnotationPresent(Entity.class));
         }
-        return submission;
     }
 
     @Override

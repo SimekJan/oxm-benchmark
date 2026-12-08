@@ -30,7 +30,7 @@ public final class MongoRegistration implements QueryRegistration, AutoCloseable
         if (submission == null) {
             submission = Submission.load(sourceDir, queryDir, MongoQuery.class, candidate -> false);
         }
-        batch = submission.newBatch(MongoQuery.class::cast);
+        batch = submission.newBatch(query -> (MongoQuery<?>) query);
         return batch.queries();
     }
 
