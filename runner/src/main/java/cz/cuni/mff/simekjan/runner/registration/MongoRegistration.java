@@ -1,6 +1,7 @@
 package cz.cuni.mff.simekjan.runner.registration;
 
 import cz.cuni.mff.simekjan.runner.backend.mongodb.MongoQuery;
+import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -27,11 +28,15 @@ public final class MongoRegistration implements QueryRegistration, AutoCloseable
 
     @Override
     public List<MongoQuery<?>> queries() {
-        if (submission == null) {
-            submission = Submission.load(sourceDir, queryDir, MongoQuery.class, candidate -> false);
-        }
+        ensureSubmission();
         batch = submission.newBatch(query -> (MongoQuery<?>) query);
         return batch.queries();
+    }
+
+    @Override
+    public List<Class<?>> mappedClasses() {
+        ensureSubmission();
+        return submission.mappedClasses();
     }
 
     @Override
@@ -40,6 +45,13 @@ public final class MongoRegistration implements QueryRegistration, AutoCloseable
             throw new IllegalStateException("Queries have not been registered");
         }
         return batch.failures();
+    }
+
+    private void ensureSubmission() {
+        if (submission == null) {
+            submission = Submission.load(sourceDir, queryDir, MongoQuery.class,
+                candidate -> candidate.isAnnotationPresent(Document.class));
+        }
     }
 
     @Override

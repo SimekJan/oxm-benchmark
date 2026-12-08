@@ -42,7 +42,7 @@ The submission contract:
 1. Put each Java source under `sourceDir/queries/`, with its path matching its `queries.*` package and class name.
 2. Implement `HibernateQuery<P>`, `MongoQuery<P>` or `Neo4jQuery<P>`, including its ID, parameter type, ordering and `run` method.
 3. Give every concrete query class a public no-argument constructor.
-4. Put Hibernate `@Entity` classes, Neo4j `@Node` classes, and any helper or parameter classes in the same source tree.
+4. Put Hibernate `@Entity`, MongoDB `@Document`, Neo4j `@Node`, and any helper or parameter classes in the same source tree.
 5. Use dependencies on the runner's runtime classpath; Lombok annotation processing is supported.
 
 Compilation errors report their source files and line numbers. Each query's discovery or execution failure is reported
