@@ -102,7 +102,8 @@ application classes. A compilation failure rejects the submission with file and 
 discovery and constructor failures are reported independently. A JDK is required.
 
 `hibernateQueryDir`, `mongoQueryDir` and `neo4jQueryDir` select discovery folders relative to the shared source root, defaulting to
-that root.
+that root. An empty or missing discovery folder selects no queries for that backend; configured database entries using it
+are skipped. The benchmark still requires at least one query to run successfully.
 
 `RegistrationRegistry` maps backend IDs to query registrations. The test factory selects a registration for each
 configured `runner.databases` entry, in configuration order, and creates a separate test for each entry and query.

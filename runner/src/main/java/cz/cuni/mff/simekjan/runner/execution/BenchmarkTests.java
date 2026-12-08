@@ -117,7 +117,7 @@ public final class BenchmarkTests {
             var registeredQueries = registration.queries();
             var failures = registration.failures();
             if (registeredQueries.isEmpty() && failures.isEmpty()) {
-                throw new IllegalArgumentException("No queries registered for backend: " + database.backend());
+                System.out.println("No queries registered for " + database.id() + "; skipping database");
             }
             Stream<DynamicTest> failedTests = failures.stream().map(failure -> DynamicTest.dynamicTest(
                 database.id() + " / " + failure.className(),

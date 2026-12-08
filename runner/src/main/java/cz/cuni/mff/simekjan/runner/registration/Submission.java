@@ -1,6 +1,7 @@
 package cz.cuni.mff.simekjan.runner.registration;
 
 import cz.cuni.mff.simekjan.runner.api.Query;
+import org.jspecify.annotations.Nullable;
 
 import javax.tools.Diagnostic;
 import javax.tools.DiagnosticCollector;
@@ -13,6 +14,7 @@ import java.lang.reflect.Modifier;
 import java.net.URLClassLoader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -52,8 +54,8 @@ public final class Submission implements AutoCloseable {
         }
         try {
             Path root = sourceDir.toRealPath();
-            Path queryRoot = (queryDir.isAbsolute() ? queryDir : root.resolve(queryDir)).toRealPath();
-            if (!Files.isDirectory(queryRoot) || !queryRoot.startsWith(root)) {
+            Path queryRoot = getQueryRoot(sourceDir, queryDir);
+            if (queryRoot != null && (!Files.isDirectory(queryRoot) || !queryRoot.startsWith(root))) {
                 throw new IllegalArgumentException("Query directory must be inside the submission source directory: "
                     + queryDir);
             }
@@ -98,6 +100,22 @@ public final class Submission implements AutoCloseable {
         } catch (IOException e) {
             throw new UncheckedIOException("Cannot compile submission from " + sourceDir, e);
         }
+    }
+
+    private static @Nullable Path getQueryRoot(Path sourceDir, Path queryDir) throws IOException {
+        Path requestedQueryRoot = (queryDir.isAbsolute() ? queryDir : sourceDir.resolve(queryDir))
+            .toAbsolutePath().normalize();
+        if (!requestedQueryRoot.startsWith(sourceDir.toAbsolutePath().normalize())) {
+            throw new IllegalArgumentException("Query directory must be inside the submission source directory: "
+                + queryDir);
+        }
+        Path queryRoot;
+        try {
+            queryRoot = requestedQueryRoot.toRealPath();
+        } catch (NoSuchFileException e) {
+            queryRoot = null;
+        }
+        return queryRoot;
     }
 
     private static void compile(JavaCompiler compiler, List<Path> sources, Path output) throws IOException {
@@ -149,7 +167,7 @@ public final class Submission implements AutoCloseable {
                 if (mappedClass.test(candidate)) {
                     mappedClasses.add(candidate);
                 }
-                if (source.startsWith(queryDir) && queryType.isAssignableFrom(candidate)
+                if (queryDir != null && source.startsWith(queryDir) && queryType.isAssignableFrom(candidate)
                     && !candidate.isInterface() && !Modifier.isAbstract(candidate.getModifiers())) {
                     queryClasses.add(candidate);
                 }

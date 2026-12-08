@@ -48,6 +48,8 @@ The submission contract:
 Compilation errors report their source files and line numbers. Each query's discovery or execution failure is reported
 independently. Submissions are trusted Java code, not sandboxed.
 `hibernateQueryDir`, `mongoQueryDir` and `neo4jQueryDir` select discovery folders relative to `sourceDir`; they default to the source root.
+An empty or missing discovery folder skips queries for configured databases using that backend. At least one query must
+run successfully for the benchmark to succeed.
 
 In IntelliJ IDEA, link `runner/pom.xml` as a Maven project (right-click the file and select **Add as Maven Project**),
 then reload Maven projects. This imports the runner's dependencies without combining the builds.
