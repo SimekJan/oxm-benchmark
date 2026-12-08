@@ -60,6 +60,8 @@ From the repository root, set `PG_PASSWORD` and run the packaged application wit
 The optional configuration path defaults to `CONFIG_FILE` or `runner/runner-config.yaml`. Paths inside the
 configuration are relative to the working directory except the query discovery folders. The Hibernate backend creates a session factory using the
 configured JDBC connection and discovered entities; the runner opens a session and executes each query.
+The Neo4j backend uses the configured Bolt connection, optional username and password (both required if either is set),
+and discovered `@Node` classes to create a Spring Data Neo4j template.
 After the run, `runner.outputDir/timings.json` contains one entry per database and query, with separate nanosecond
 durations for each parameter set and measured repetition. Warmup, parameter binding, and context creation and cleanup
 are excluded. Results from successful invocations are retained even if another query fails.
