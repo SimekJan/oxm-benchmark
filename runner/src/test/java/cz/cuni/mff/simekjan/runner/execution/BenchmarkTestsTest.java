@@ -4,7 +4,6 @@ import queries.northwind.hibernate.queries.Query01_select_indexed;
 import queries.northwind.hibernate.queries.Query07_join_indexed;
 import queries.northwind.params.Q1_Params;
 import cz.cuni.mff.simekjan.runner.api.NoParams;
-import cz.cuni.mff.simekjan.runner.api.Query;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,7 +28,7 @@ class BenchmarkTestsTest {
             benchmark.prepare(new Query01_select_indexed(), paramsFile);
 
         assertEquals("Q1", prepared.query().id());
-        assertEquals(new Q1_Params(42L), prepared.params());
+        assertEquals(java.util.List.of(new Q1_Params(42L)), prepared.parameterSets());
     }
 
     @Test
@@ -38,6 +37,6 @@ class BenchmarkTestsTest {
             benchmark.prepare(new Query07_join_indexed(), directory.resolve("missing.yaml"));
 
         assertEquals("Q7", prepared.query().id());
-        assertEquals(new NoParams(), prepared.params());
+        assertEquals(java.util.List.of(new NoParams()), prepared.parameterSets());
     }
 }

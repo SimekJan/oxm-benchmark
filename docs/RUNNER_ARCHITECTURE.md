@@ -133,13 +133,15 @@ and queries return results for reporting and comparison.
 
 ```yaml
 q1:
-  employeeId: 42
+  employeeId: [42, 43]
 ```
 
-The runner binds each entry to the query's `parameterType()`. Parameterless queries use `NoParams` and have no entry
-in `params.yaml`. Missing or invalid parameters, duplicate submitted query IDs, and missing selected queries are errors.
-For record parameter types, every field must be present and non-null; unknown fields, duplicate YAML keys, and
-incompatible types are rejected. The example submission provides `runner/example-submission/params.yaml`.
+Scalar values make one parameter set; list values are zipped by index, while scalar fields are shared across sets.
+Lists must be non-empty and have equal lengths. The runner binds each set to the query's `parameterType()`.
+Parameterless queries use `NoParams` and have no entry in `params.yaml`. Missing or invalid parameters, duplicate
+submitted query IDs, and missing selected queries are errors. For record parameter types, every field must be present
+and non-null; unknown fields, duplicate YAML keys, and incompatible types are rejected. The example submission
+provides `runner/example-submission/params.yaml`.
 
 ## Configuration
 
@@ -208,10 +210,10 @@ sequenceDiagram
     end
 ```
 
-The runner creates a JUnit dynamic test for each discovered query and each configured database entry, plus tests for
-discovery failures. Query instances are distinct per database entry and failures are reported without preventing other
-cases from running. Queries run sequentially with a fresh context and bound parameters; the backend manages the context
-rather than running the submitted query itself.
+The runner creates a JUnit dynamic test for each parameter set of each discovered query/database entry, plus tests for
+discovery failures. Failures are reported per set without preventing other sets from running. Each test runs
+sequentially with a fresh context and its bound parameters; the backend manages the context rather than running the
+submitted query itself.
 
 Fresh contexts reduce context-level cache carry-over but do not clear database, operating-system or JIT caches. Backend timeouts may not stop arbitrary Java code. Schema validation and diagnostic metrics depend on backend capabilities.
 
@@ -219,12 +221,13 @@ Fresh contexts reduce context-level cache carry-over but do not clear database, 
 
 The runner prints loaded query class names and a JUnit summary with failures to the console. At the end of execution,
 it writes `timings.json` under `outputDir`, creating the directory if needed. The `measurements` array contains one
-entry per database and query with successful measured invocations, with `databaseId`, `database`, `backend`, `queryId`,
-`queryClass`, and `durationsNanos`: an array of durations in repetition order (the first value is repetition 1).
-Durations use a monotonic clock around the query's `run` method only;
-warmup, parameter loading, context creation and cleanup are excluded. Completed measurements are written even if
-another invocation fails; failed invocations have no duration entry, and failures remain visible in the JUnit summary.
-An output write failure also fails the run. The file is replaced on each run.
+entry per database and query with successfully bound parameter sets. Each entry has `databaseId`, `database`, `backend`,
+`queryId`, `queryClass`, and `parameterSets`; each parameter-set entry contains its `params` and `durationsNanos`,
+an array of separate durations in repetition order. Warmups and measured repetitions run separately for each set.
+Durations use a monotonic clock around the query's `run` method only; warmup, parameter loading, context creation and
+cleanup are excluded. Completed durations are retained if another invocation fails; failed invocations have no
+duration, and failures remain visible in the JUnit summary. An output write failure also fails the run. The file is
+replaced on each run.
 
 ```json
 {
@@ -235,7 +238,12 @@ An output write failure also fails the run. The file is replaced on each run.
       "backend": "hibernate",
       "queryId": "Q1",
       "queryClass": "queries.example.Query1",
-      "durationsNanos": [15000, 12000]
+      "parameterSets": [
+        {
+          "params": {"employeeId": 42},
+          "durationsNanos": [15000, 12000]
+        }
+      ]
     }
   ]
 }

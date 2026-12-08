@@ -14,6 +14,8 @@ import cz.cuni.mff.simekjan.runner.api.Query;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Loads parameters for a query.
@@ -32,18 +34,19 @@ public final class ParameterLoader {
         .build();
 
     /**
-     * Binds parameters to the query's declared parameter type.
+     * Binds one or more parameter sets to the query's declared parameter type. Scalar fields are shared
+     * across all sets; list fields are paired by index.
      *
      * @param paramsFile path to the parameter YAML
      * @param query      query whose parameters are loaded
      * @param <P>        query parameter type
-     * @return bound parameters
+     * @return bound parameter sets
      * @throws IllegalArgumentException if the file or parameters are invalid
      */
-    public <P> P load(Path paramsFile, Query<?, P> query) {
+    public <P> List<P> loadAll(Path paramsFile, Query<?, P> query) {
         Class<P> parameterType = query.parameterType();
         if (parameterType == NoParams.class) {
-            return parameterType.cast(new NoParams());
+            return List.of(parameterType.cast(new NoParams()));
         }
 
         String queryId = query.id();
@@ -59,7 +62,36 @@ public final class ParameterLoader {
             if (!parameters.isObject()) {
                 throw new IllegalArgumentException("Parameters for query '" + queryId + "' must be a mapping in " + paramsFile);
             }
-            return mapper.treeToValue(parameters, parameterType);
+            Integer parameterSetCount = null;
+            for (var field : parameters.properties()) {
+                JsonNode values = field.getValue();
+                if (values.isArray()) {
+                    if (values.isEmpty()) {
+                        throw new IllegalArgumentException("Parameter list '" + field.getKey() + "' for query '"
+                            + queryId + "' must not be empty");
+                    }
+                    if (parameterSetCount != null && parameterSetCount != values.size()) {
+                        throw new IllegalArgumentException("Parameter lists for query '" + queryId
+                            + "' must have the same length");
+                    }
+                    parameterSetCount = values.size();
+                }
+            }
+            if (parameterSetCount == null) {
+                parameterSetCount = 1;
+            }
+
+            List<P> parameterSets = new ArrayList<>(parameterSetCount);
+            for (int index = 0; index < parameterSetCount; index++) {
+                var parameterSet = mapper.createObjectNode();
+                for (var field : parameters.properties()) {
+                    JsonNode value = field.getValue();
+                    parameterSet.set(field.getKey(),
+                        (value.isArray() ? value.get(index) : value).deepCopy());
+                }
+                parameterSets.add(mapper.treeToValue(parameterSet, parameterType));
+            }
+            return List.copyOf(parameterSets);
         } catch (IOException e) {
             throw new IllegalArgumentException("Cannot load parameters for query '" + queryId + "' from " + paramsFile, e);
         }

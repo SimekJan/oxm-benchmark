@@ -1,13 +1,13 @@
 Q1:
   employeeId: 42
 Q2:
-  firstName: Steve
+  firstName: [ Steve, John ]
 Q3:
-  employeeIdFrom: 42
-  employeeIdTo: 43
+  employeeIdFrom: [ 42, 50, 0 ]
+  employeeIdTo: [ 43, 51, 100 ]
 Q4:
   unitPriceFrom: 10.0
   unitPriceTo: 20.0
 Q10:
-  supplierIdFrom: 1
-  supplierIdTo: 10
+  supplierIdFrom: [ 1, 2 ]
+  supplierIdTo: [ 10, 20 ]

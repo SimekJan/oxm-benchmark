@@ -23,7 +23,6 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.LongSupplier;
 import java.util.stream.Stream;
 
 /**
@@ -41,7 +40,7 @@ public final class BenchmarkTests {
     private Path outputDir;
 
     /**
-     * Creates one benchmark case for each registered query.
+     * Creates benchmark cases for each registered query parameter set.
      *
      * @param configFile configuration path supplied by the runner
      * @return benchmark cases
@@ -52,9 +51,12 @@ public final class BenchmarkTests {
         outputDir = config.outputDir();
         registry = new RegistrationRegistry(config.sourceDir(), config.hibernateQueryDir(), config.mongoQueryDir(),
             config.neo4jQueryDir());
-        return queries(config, registry);
+        return databaseTests(config, registry);
     }
 
+    /**
+     * Closes backend resources and writes completed timings, preserving all cleanup and output failures.
+     */
     @AfterAll
     void closeRegistry() throws Exception {
         Exception failure = null;
@@ -98,7 +100,10 @@ public final class BenchmarkTests {
         }
     }
 
-    Stream<DynamicTest> queries(RunnerConfig config, RegistrationRegistry registry) {
+    /**
+     * Creates database-scoped tests, including explicit failures for invalid registrations.
+     */
+    Stream<DynamicTest> databaseTests(RunnerConfig config, RegistrationRegistry registry) {
         outputDir = config.outputDir();
         if (config.databases().isEmpty()) {
             throw new IllegalArgumentException("No runner database entries configured");
@@ -121,68 +126,95 @@ public final class BenchmarkTests {
                 }));
             registeredQueries.forEach(query ->
                 System.out.println("Loaded query for " + database.id() + ": " + query.getClass().getName()));
-            return Stream.concat(queries(config, database, registeredQueries, registration.mappedClasses()), failedTests);
+            return Stream.concat(queryTests(config, database, registeredQueries, registration.mappedClasses()), failedTests);
         }).toList();
         return tests.stream();
     }
 
-    Stream<DynamicTest> queries(RunnerConfig config, RunnerConfig.Database database,
-                                List<? extends Query<?, ?>> queries, List<Class<?>> mappedClasses) {
-        return queries.stream()
-            .map(query -> DynamicTest.dynamicTest(
-                database.id() + " / " + query.getClass().getName(),
-                () -> {
+    /**
+     * Creates one dynamic test per parameter set and records its durations under one query measurement.
+     */
+    Stream<DynamicTest> queryTests(RunnerConfig config, RunnerConfig.Database database,
+                                   List<? extends Query<?, ?>> queries, List<Class<?>> mappedClasses) {
+        return queries.stream().flatMap(query -> queryTest(config, database, query, mappedClasses));
+    }
+
+    /**
+     * Prepares a query once, then creates independently executable tests for its parameter sets.
+     * Parameter-loading failures are represented as a query-level test failure.
+     */
+    <C, P> Stream<DynamicTest> queryTest(RunnerConfig config, RunnerConfig.Database database,
+                                         Query<C, P> query, List<Class<?>> mappedClasses) {
+        String queryName = database.id() + " / " + query.getClass().getName();
+        PreparedQuery<C, P> prepared;
+        try {
+            prepared = prepare(query, config.paramsFile());
+        } catch (Throwable failure) {
+            return Stream.of(DynamicTest.dynamicTest(queryName, () -> {
+                throw new AssertionError("Query failed: " + query.getClass().getName(), failure);
+            }));
+        }
+
+        Measurement measurement = new Measurement(database.id(), database.database(), database.backend(),
+            query.id(), query.getClass().getName(), new ArrayList<>());
+        measurements.add(measurement);
+        return java.util.stream.IntStream.range(0, prepared.parameterSets().size())
+            .mapToObj(index -> {
+                P params = prepared.parameterSets().get(index);
+                List<Long> durationsNanos = new ArrayList<>();
+                measurement.parameterSets().add(new ParameterSetMeasurement(params, durationsNanos));
+                return DynamicTest.dynamicTest(queryName + " / parameter set " + (index + 1), () -> {
                     try {
                         ContextFactory factory = contextFactories.computeIfAbsent(database.id(),
                             id -> backends.get(database.backend())
                                 .createContextFactory(database.connection(), mappedClasses));
                         try (var context = factory.open()) {
-                            execute(database, prepare(query, config.paramsFile()), context.value(),
-                                config.numberOfRuns(), config.warmupRuns());
+                            execute(prepared, index, context.value(), config.numberOfRuns(),
+                                config.warmupRuns(), durationsNanos);
                         }
                     } catch (Throwable failure) {
-                        throw new AssertionError("Query failed: " + query.getClass().getName(), failure);
+                        throw new AssertionError("Query failed: " + query.getClass().getName()
+                            + " with parameter set " + (index + 1), failure);
                     }
-                }));
+                });
+            });
     }
 
-    <C, P> void execute(RunnerConfig.Database database, PreparedQuery<C, P> prepared, Object context,
-                        int numberOfRuns, int warmupRuns) {
-        execute(database, prepared, context, numberOfRuns, warmupRuns, System::nanoTime);
-    }
-
-    <C, P> void execute(RunnerConfig.Database database, PreparedQuery<C, P> prepared, Object context,
-                        int numberOfRuns, int warmupRuns, LongSupplier nanoTime) {
+    /**
+     * Runs the selected parameter set's warmups, then measures each repetition around {@code run} only.
+     */
+    <C, P> void execute(PreparedQuery<C, P> prepared, int parameterSetIndex, Object context,
+                        int numberOfRuns, int warmupRuns, List<Long> durationsNanos) {
         C typedContext = prepared.query().contextType().cast(context);
+        P params = prepared.parameterSets().get(parameterSetIndex);
         for (int warmup = 0; warmup < warmupRuns; warmup++) {
-            prepared.query().run(typedContext, prepared.params());
+            prepared.query().run(typedContext, params);
         }
-        Measurement measurement = null;
         for (int run = 0; run < numberOfRuns; run++) {
-            long start = nanoTime.getAsLong();
-            prepared.query().run(typedContext, prepared.params());
-            long durationNanos = nanoTime.getAsLong() - start;
-            if (measurement == null) {
-                measurement = new Measurement(database.id(), database.database(), database.backend(),
-                    prepared.query().id(), prepared.query().getClass().getName(), new ArrayList<>());
-                measurements.add(measurement);
-            }
-            measurement.durationsNanos().add(durationNanos);
+            long start = System.nanoTime();
+            prepared.query().run(typedContext, params);
+            durationsNanos.add(System.nanoTime() - start);
         }
     }
 
+    /**
+     * Loads and type-binds all configured parameter sets for a query.
+     */
     <C, P> PreparedQuery<C, P> prepare(Query<C, P> query, Path paramsFile) {
-        P params = new ParameterLoader().load(paramsFile, query);
-        return new PreparedQuery<>(query, params);
+        List<P> parameterSets = new ParameterLoader().loadAll(paramsFile, query);
+        return new PreparedQuery<>(query, parameterSets);
     }
 
-    record PreparedQuery<C, P>(Query<C, P> query, P params) {
+    record PreparedQuery<C, P>(Query<C, P> query, List<P> parameterSets) {
     }
 
     record TimingReport(List<Measurement> measurements) {
     }
 
     record Measurement(String databaseId, String database, String backend, String queryId, String queryClass,
-                       List<Long> durationsNanos) {
+                       List<ParameterSetMeasurement> parameterSets) {
+    }
+
+    record ParameterSetMeasurement(Object params, List<Long> durationsNanos) {
     }
 }
