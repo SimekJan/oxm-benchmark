@@ -23,6 +23,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 /**
@@ -109,12 +110,18 @@ public final class BenchmarkTests {
             throw new IllegalArgumentException("No runner database entries configured");
         }
         var ids = new HashSet<String>();
+        Set<String> selectedQueryIds = Set.copyOf(config.queries());
+        var foundQueryIds = new HashSet<String>();
         List<DynamicTest> tests = config.databases().stream().flatMap(database -> {
             if (!ids.add(database.id())) {
                 throw new IllegalArgumentException("Duplicate runner database entry: " + database.id());
             }
             var registration = registry.get(database.backend());
             var registeredQueries = registration.queries();
+            var selectedQueries = registeredQueries.stream()
+                .filter(query -> selectedQueryIds.isEmpty() || selectedQueryIds.contains(query.id()))
+                .toList();
+            selectedQueries.forEach(query -> foundQueryIds.add(query.id()));
             var failures = registration.failures();
             if (registeredQueries.isEmpty() && failures.isEmpty()) {
                 System.out.println("No queries registered for " + database.id() + "; skipping database");
@@ -124,10 +131,17 @@ public final class BenchmarkTests {
                 () -> {
                     throw new AssertionError("Cannot load or instantiate " + failure.className(), failure.cause());
                 }));
-            registeredQueries.forEach(query ->
+            selectedQueries.forEach(query ->
                 System.out.println("Loaded query for " + database.id() + ": " + query.getClass().getName()));
-            return Stream.concat(queryTests(config, database, registeredQueries, registration.mappedClasses()), failedTests);
+            return Stream.concat(queryTests(config, database, selectedQueries, registration.mappedClasses()), failedTests);
         }).toList();
+        if (!selectedQueryIds.isEmpty()) {
+            var missingQueryIds = new HashSet<>(selectedQueryIds);
+            missingQueryIds.removeAll(foundQueryIds);
+            if (!missingQueryIds.isEmpty()) {
+                throw new IllegalArgumentException("Selected queries not found: " + missingQueryIds);
+            }
+        }
         return tests.stream();
     }
 

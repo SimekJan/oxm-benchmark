@@ -178,8 +178,9 @@ string values may reference environment variables as `${NAME}`. Undefined variab
 in reports or logs.
 
 All fields shown above except `sourceDir`, `hibernateQueryDir`, `mongoQueryDir`, and `neo4jQueryDir` are required; the default source root
-is `runner/example-submission/src/main/java`. The `queries` list contains unique, non-empty IDs; an empty list selects
-all registered queries.
+is `runner/example-submission/src/main/java`. The `queries` list contains unique, non-empty IDs and limits execution
+to matching query IDs across configured database entries; an empty list selects all registered queries. Each selected
+ID must be registered by at least one configured database backend.
 Other relative paths resolve from the runner's working directory, not the configuration file's directory. The provided
 example paths assume the repository root as the working directory.
 
