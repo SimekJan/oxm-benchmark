@@ -17,9 +17,6 @@ public class CustomerDetail {
     @Id
     private ObjectId id;
 
-    @Field("id")
-    private Long datasetId;
-
     @Indexed(name = "idx_customer_id")
     @Field("customer_id")
     @DocumentReference(lookup = "{ 'customer_id' : ?#{#target} }")

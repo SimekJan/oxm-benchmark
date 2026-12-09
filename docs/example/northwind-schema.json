@@ -8,17 +8,11 @@
         "name": "customers",
         "columns": [
           {
-            "name": "id",
+            "name": "customer_id",
             "datatype": "integer",
             "indexed": true,
             "isKey": true,
             "optional": false
-          },
-          {
-            "name": "customer_id",
-            "datatype": "integer",
-            "indexed": true,
-            "optional": true
           },
           {
             "name": "company_name",
@@ -36,16 +30,10 @@
         "name": "customers_details",
         "columns": [
           {
-            "name": "id",
-            "datatype": "integer",
-            "indexed": true,
-            "isKey": true,
-            "optional": false
-          },
-          {
             "name": "customer_id",
             "datatype": "integer",
             "indexed": true,
+            "isKey": true,
             "optional": false
           },
           {
@@ -74,17 +62,11 @@
         "name": "employees",
         "columns": [
           {
-            "name": "id",
+            "name": "employee_id",
             "datatype": "integer",
             "indexed": true,
             "isKey": true,
             "optional": false
-          },
-          {
-            "name": "employee_id",
-            "datatype": "integer",
-            "indexed": true,
-            "optional": true
           },
           {
             "name": "last_name",
@@ -122,17 +104,11 @@
         "name": "orders",
         "columns": [
           {
-            "name": "id",
+            "name": "order_id",
             "datatype": "integer",
             "indexed": true,
             "isKey": true,
             "optional": false
-          },
-          {
-            "name": "order_id",
-            "datatype": "integer",
-            "indexed": true,
-            "optional": true
           },
           {
             "name": "order_date",
@@ -155,17 +131,11 @@
         "name": "products",
         "columns": [
           {
-            "name": "id",
+            "name": "product_id",
             "datatype": "integer",
             "indexed": true,
             "isKey": true,
             "optional": false
-          },
-          {
-            "name": "product_id",
-            "datatype": "integer",
-            "indexed": true,
-            "optional": true
           },
           {
             "name": "product_name",
@@ -193,17 +163,11 @@
         "name": "suppliers",
         "columns": [
           {
-            "name": "id",
+            "name": "supplier_id",
             "datatype": "integer",
             "indexed": true,
             "isKey": true,
             "optional": false
-          },
-          {
-            "name": "supplier_id",
-            "datatype": "integer",
-            "indexed": true,
-            "optional": true
           },
           {
             "name": "company_name",
@@ -224,7 +188,7 @@
         "fromTable": "orders",
         "fromColumn": "customer_id",
         "toTable": "customers",
-        "toColumn": "id",
+        "toColumn": "customer_id",
         "relationshipType": "many-to-one"
       },
       {
@@ -232,7 +196,7 @@
         "fromTable": "orders",
         "fromColumn": "employee_id",
         "toTable": "employees",
-        "toColumn": "id",
+        "toColumn": "employee_id",
         "relationshipType": "many-to-one"
       },
       {
@@ -240,7 +204,7 @@
         "fromTable": "employees",
         "fromColumn": "reports_to",
         "toTable": "employees",
-        "toColumn": "id",
+        "toColumn": "employee_id",
         "relationshipType": "many-to-one"
       },
       {
@@ -248,23 +212,23 @@
         "fromTable": "products",
         "fromColumn": "supplier_id",
         "toTable": "suppliers",
-        "toColumn": "id",
+        "toColumn": "supplier_id",
         "relationshipType": "many-to-one"
       },
       {
         "name": "order_product_relationships",
         "fromTable": "orders",
-        "fromColumn": "id",
+        "fromColumn": "order_id",
         "toTable": "products",
-        "toColumn": "id",
+        "toColumn": "product_id",
         "relationshipType": "many-to-many"
       },
       {
         "name": "suppliers_relationships",
         "fromTable": "suppliers",
-        "fromColumn": "id",
+        "fromColumn": "supplier_id",
         "toTable": "suppliers",
-        "toColumn": "id",
+        "toColumn": "supplier_id",
         "relationshipType": "many-to-many"
       },
       {
@@ -272,7 +236,7 @@
         "fromTable": "customers_details",
         "toTable": "customers",
         "fromColumn": "customer_id",
-        "toColumn": "id",
+        "toColumn": "customer_id",
         "relationshipType": "one-to-one"
       }
     ]

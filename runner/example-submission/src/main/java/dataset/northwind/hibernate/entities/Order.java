@@ -17,7 +17,7 @@ import java.util.Set;
 public class Order implements java.io.Serializable {
 
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", unique = true, nullable = false)
     private Long id;
 
@@ -27,18 +27,18 @@ public class Order implements java.io.Serializable {
     private LocalDate orderDate;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "employee_id")
+    @JoinColumn(name = "employee_id", referencedColumnName = "employee_id")
     private Employee employee;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "customer_id")
+    @JoinColumn(name = "customer_id", referencedColumnName = "customer_id")
     private Customer customer;
 
     @ManyToMany
     @JoinTable(
-        name = "order_product",
-        joinColumns = @JoinColumn(name = "order_id"),
-        inverseJoinColumns = @JoinColumn(name = "product_id")
+        name = "order_product_relationships",
+        joinColumns = @JoinColumn(name = "orders_order_id", referencedColumnName = "order_id"),
+        inverseJoinColumns = @JoinColumn(name = "products_product_id", referencedColumnName = "product_id")
     )
     private Set<Product> products = new HashSet<>();
 

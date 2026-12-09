@@ -28,9 +28,6 @@ public class Employee {
     @Id
     private ObjectId id;
 
-    @Field("id")
-    private Long datasetId;
-
     @Indexed(name = "idx_employee_id")
     @Field("employee_id")
     private Long employeeId;
@@ -50,6 +47,6 @@ public class Employee {
     private String city;
 
     @Field("reports_to")
-    @DocumentReference(lookup = "{ 'id' : ?#{#target} }")
+    @DocumentReference(lookup = "{ 'employee_id' : ?#{#target} }")
     private Employee reportsTo;
 }

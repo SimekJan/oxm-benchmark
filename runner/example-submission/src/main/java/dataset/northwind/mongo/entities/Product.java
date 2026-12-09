@@ -29,9 +29,6 @@ public class Product {
     @Id
     private ObjectId id;
 
-    @Field("id")
-    private Long datasetId;
-
     @Indexed(name = "idx_product_id")
     @Field("product_id")
     private Long productId;

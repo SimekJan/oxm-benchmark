@@ -22,9 +22,6 @@ public class Supplier {
     @Id
     private ObjectId id;
 
-    @Field("id")
-    private Long datasetId;
-
     @Indexed(name = "idx_supplier_id")
     @Field("supplier_id")
     private Long supplierId;

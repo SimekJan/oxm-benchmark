@@ -22,9 +22,6 @@ public class Customer {
     @Id
     private ObjectId id;
 
-    @Field("id")
-    private Long datasetId;
-
     @Indexed(name = "idx_customer_id")
     @Field("customer_id")
     private Long customerId;

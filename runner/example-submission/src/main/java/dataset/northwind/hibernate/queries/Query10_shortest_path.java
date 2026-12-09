@@ -4,8 +4,6 @@ import cz.cuni.mff.simekjan.runner.backend.hibernate.HibernateQuery;
 import org.hibernate.Session;
 import dataset.northwind.params.Q10_Params;
 
-import java.util.List;
-
 /**
  * Find the shortest path between two given suppliers
  */
@@ -52,9 +50,9 @@ public class Query10_shortest_path implements HibernateQuery<Q10_Params> {
                         p.depth + 1
                     FROM path p
                     JOIN suppliers_relationships sr
-                        ON sr.suppliers_from_id = p.id
+                        ON sr.suppliers_from_supplier_id = p.supplier_id
                     JOIN suppliers next
-                        ON next.id = sr.suppliers_to_id
+                        ON next.supplier_id = sr.suppliers_to_supplier_id
                     WHERE p.depth < 10
                       AND NOT (next.id = ANY(p.path_ids))
                 )
@@ -65,7 +63,7 @@ public class Query10_shortest_path implements HibernateQuery<Q10_Params> {
                 LIMIT 1
             """;
 
-        return (List<?>) session.createNativeQuery(sql)
+        return session.createNativeQuery(sql, String.class)
             .setParameter("fromSupplier", params.supplierIdFrom())
             .setParameter("toSupplier", params.supplierIdTo())
             .getResultList();

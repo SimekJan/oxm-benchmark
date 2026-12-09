@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.ToString;
+import org.springframework.data.neo4j.core.schema.GeneratedValue;
 import org.springframework.data.annotation.ReadOnlyProperty;
 import org.springframework.data.neo4j.core.schema.Id;
 import org.springframework.data.neo4j.core.schema.Node;
@@ -26,6 +27,7 @@ public class Product {
     }
 
     @Id
+    @GeneratedValue
     private Long id;
 
     @Property("product_id")

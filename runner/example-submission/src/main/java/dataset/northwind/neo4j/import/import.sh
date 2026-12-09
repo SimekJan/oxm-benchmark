@@ -2,28 +2,40 @@
 set -euo pipefail
 
 tables=(
-  'employees|id,employee_id,last_name,first_name,birth_date,hire_date,city,reports_to'
-  'customers|id,customer_id,company_name,city'
-  'customers_details|id,customer_id,company_address,currency,company_code,status'
-  'suppliers|id,supplier_id,company_name,city'
-  'products|id,product_id,product_name,unit_price,supplier_id,category'
-  'orders|id,order_id,order_date,employee_id,customer_id'
-  'suppliers_relationships|suppliers_from_id,suppliers_to_id'
-  'order_product_relationships|orders_id,products_id'
+  'employees|employee_id,last_name,first_name,birth_date,hire_date,city,reports_to'
+  'customers|customer_id,company_name,city'
+  'customers_details|customer_id,company_address,currency,company_code,status'
+  'suppliers|supplier_id,company_name,city'
+  'products|product_id,product_name,unit_price,supplier_id,category'
+  'orders|order_id,order_date,employee_id,customer_id'
+  'suppliers_relationships|suppliers_from_supplier_id,suppliers_to_supplier_id'
+  'order_product_relationships|orders_order_id,products_product_id'
 )
 
+shopt -s nullglob
 for table in "${tables[@]}"; do
   IFS='|' read -r name expected_header <<< "$table"
-  file="./generatedData/csv/${name}_0.csv"
-  if [[ ! -r "$file" ]]; then
-    echo "Cannot read $file" >&2
+  files=(./generatedData/csv/"${name}"_[0-9]*.csv)
+  if (( ${#files[@]} == 0 )); then
+    echo "No CSV batches found for $name" >&2
     exit 1
   fi
-  IFS= read -r header < "$file" || { echo "Cannot read header from $file" >&2; exit 1; }
-  if [[ "${header%$'\r'}" != "$expected_header" ]]; then
-    echo "Unexpected header in $file: $header" >&2
-    exit 1
-  fi
+  for ((batch = 0; batch < ${#files[@]}; batch++)); do
+    if [[ ! -f "./generatedData/csv/${name}_${batch}.csv" ]]; then
+      echo "Missing batch $batch for $name" >&2
+      exit 1
+    fi
+  done
+  for file in "${files[@]}"; do
+    [[ "${file##*/}" =~ ^${name}_[0-9]+\.csv$ && -r "$file" ]] || {
+      echo "Invalid or unreadable batch: $file" >&2; exit 1;
+    }
+    IFS= read -r header < "$file" || { echo "Cannot read header from $file" >&2; exit 1; }
+    if [[ "${header%$'\r'}" != "$expected_header" ]]; then
+      echo "Unexpected header in $file: $header" >&2
+      exit 1
+    fi
+  done
 done
 
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
@@ -34,5 +46,30 @@ if [[ "$existing" != $'existing\n0' ]]; then
   exit 1
 fi
 
-docker compose exec -T neo4j cypher-shell -u neo4j -p oxm_password --fail-fast \
-  < "$script_dir/import.cypher"
+{
+  for table in "${tables[@]}"; do
+    IFS='|' read -r name expected_header <<< "$table"
+    printf ':param %s => [' "$name"
+    separator=''
+    for file in ./generatedData/csv/"${name}"_[0-9]*.csv; do
+      printf "%s'file:///csv/%s'" "$separator" "${file##*/}"
+      separator=', '
+    done
+    printf '];\n'
+  done
+  cat "$script_dir/import.cypher"
+} | docker compose exec -T neo4j cypher-shell -u neo4j -p oxm_password --fail-fast
+
+invalid=$(docker compose exec -T neo4j cypher-shell -u neo4j -p oxm_password --format plain '
+  MATCH (n)
+  WHERE (n:Employee AND n.employee_id IS NULL)
+     OR (n:Customer AND n.customer_id IS NULL)
+     OR (n:CustomerDetail AND n.customer_id IS NULL)
+     OR (n:Supplier AND n.supplier_id IS NULL)
+     OR (n:Product AND n.product_id IS NULL)
+     OR (n:Order AND n.order_id IS NULL)
+  RETURN count(n) AS invalid;')
+if [[ "$invalid" != $'invalid\n0' ]]; then
+  echo "Import contains nodes with missing or invalid business keys: $invalid" >&2
+  exit 1
+fi

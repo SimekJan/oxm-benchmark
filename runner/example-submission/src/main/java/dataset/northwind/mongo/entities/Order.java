@@ -28,9 +28,6 @@ public class Order {
     @Id
     private ObjectId id;
 
-    @Field("id")
-    private Long datasetId;
-
     @Indexed(name = "idx_order_id")
     @Field("order_id")
     private Long orderId;

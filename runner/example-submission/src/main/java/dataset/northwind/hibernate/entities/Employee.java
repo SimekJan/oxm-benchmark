@@ -17,7 +17,7 @@ import java.util.Set;
 public class Employee implements java.io.Serializable {
 
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", unique = true, nullable = false)
     private Long id;
 
@@ -40,7 +40,7 @@ public class Employee implements java.io.Serializable {
     private String city;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "reports_to")
+    @JoinColumn(name = "reports_to", referencedColumnName = "employee_id")
     private Employee reportsTo;
 
     @OneToMany(fetch = FetchType.LAZY, mappedBy = "reportsTo")

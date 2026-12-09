@@ -17,7 +17,7 @@ import java.util.Set;
 public class Supplier implements java.io.Serializable {
 
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", unique = true, nullable = false)
     private Long id;
 
@@ -36,8 +36,8 @@ public class Supplier implements java.io.Serializable {
     @ManyToMany
     @JoinTable(
         name = "suppliers_relationships",
-        joinColumns = @JoinColumn(name = "suppliers_from_id", referencedColumnName = "id"),
-        inverseJoinColumns = @JoinColumn(name = "suppliers_to_id", referencedColumnName = "id")
+        joinColumns = @JoinColumn(name = "suppliers_from_supplier_id", referencedColumnName = "supplier_id"),
+        inverseJoinColumns = @JoinColumn(name = "suppliers_to_supplier_id", referencedColumnName = "supplier_id")
     )
     private Set<Supplier> suppliesTo = new HashSet<>();
 

@@ -108,13 +108,13 @@ The server returns HTTP 202 when it accepts the request.
 
 ### Importing the dataset into PostgreSQL
 
-9) Start the PostgreSQL database using Docker Compose. The database is configured in `docker-compose.yml` and will be available at `localhost:5433` to not clash with your local instance if any. Run the following command to start the PostgreSQL container:
+9) Start the PostgreSQL database using Docker Compose. The database is configured in `compose.yaml` and will be available at `localhost:5433` to not clash with your local instance if any. Run the following command to start the PostgreSQL container:
 
 ```shell
 docker compose up -d postgres
 ```
 
-10) Now run the following command to import the generated data into the PostgreSQL database. This command executes the SQL script that also creates the necessary tables in the `postgres` database.
+10) Now run the following command to import the generated data into the PostgreSQL database. This command executes the SQL script that also creates the necessary tables in the `postgres` database. See [the import guide](IMPORTING_DATASETS.md) for batch-file requirements and the MongoDB and Neo4j imports.
 
 ```shell
 docker compose exec -T postgres psql -U postgres -d postgres \
@@ -159,6 +159,6 @@ docker compose exec -T postgres psql -U postgres -d postgres \
 
 - `/data/app.db` was created by the main app and can be removed if you want to start over.
 
-- Dataset files are generated in `runner/out/dataset`.
+- Dataset files are generated in `generatedData/csv`.
 
 - Results are located in `runner/out/timings.json`.

@@ -17,7 +17,7 @@ import java.util.Set;
 public class Customer implements java.io.Serializable {
 
     @Id
-    @GeneratedValue
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", unique = true, nullable = false, length = 5)
     private Long id;
 
@@ -44,5 +44,4 @@ public class Customer implements java.io.Serializable {
         order.setCustomer(this);
     }
 }
-
 
