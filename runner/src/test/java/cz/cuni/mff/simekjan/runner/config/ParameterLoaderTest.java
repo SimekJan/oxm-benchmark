@@ -1,13 +1,13 @@
 package cz.cuni.mff.simekjan.runner.config;
 
-import queries.northwind.hibernate.queries.Query01_select_indexed;
-import queries.northwind.hibernate.queries.Query02_select_non_indexed;
-import queries.northwind.hibernate.queries.Query03_range_query_indexed;
-import queries.northwind.hibernate.queries.Query04_range_query_non_indexed;
-import queries.northwind.params.Q1_Params;
-import queries.northwind.params.Q2_Params;
-import queries.northwind.params.Q3_Params;
-import queries.northwind.params.Q4_Params;
+import dataset.northwind.hibernate.queries.Query01_select_indexed;
+import dataset.northwind.hibernate.queries.Query02_select_non_indexed;
+import dataset.northwind.hibernate.queries.Query03_range_query_indexed;
+import dataset.northwind.hibernate.queries.Query04_range_query_non_indexed;
+import dataset.northwind.params.Q1_Params;
+import dataset.northwind.params.Q2_Params;
+import dataset.northwind.params.Q3_Params;
+import dataset.northwind.params.Q4_Params;
 import cz.cuni.mff.simekjan.runner.api.NoParams;
 import cz.cuni.mff.simekjan.runner.api.Query;
 import org.junit.jupiter.api.Test;

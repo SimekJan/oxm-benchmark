@@ -2,7 +2,7 @@ package cz.cuni.mff.simekjan.runner.backend.neo4j;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.data.neo4j.core.Neo4jTemplate;
-import queries.northwind.neo4j.entities.Employee;
+import dataset.northwind.neo4j.entities.Employee;
 
 import java.util.List;
 import java.util.Map;

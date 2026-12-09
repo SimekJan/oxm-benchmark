@@ -3,12 +3,12 @@ package cz.cuni.mff.simekjan.runner.backend.hibernate;
 import org.hibernate.HibernateException;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
-import queries.northwind.hibernate.entities.Customer;
-import queries.northwind.hibernate.entities.CustomerDetail;
-import queries.northwind.hibernate.entities.Employee;
-import queries.northwind.hibernate.entities.Order;
-import queries.northwind.hibernate.entities.Product;
-import queries.northwind.hibernate.entities.Supplier;
+import dataset.northwind.hibernate.entities.Customer;
+import dataset.northwind.hibernate.entities.CustomerDetail;
+import dataset.northwind.hibernate.entities.Employee;
+import dataset.northwind.hibernate.entities.Order;
+import dataset.northwind.hibernate.entities.Product;
+import dataset.northwind.hibernate.entities.Supplier;
 
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;

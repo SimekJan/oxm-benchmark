@@ -2,7 +2,7 @@ package cz.cuni.mff.simekjan.runner.backend.mongodb;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import queries.northwind.mongo.entities.Supplier;
+import dataset.northwind.mongo.entities.Supplier;
 
 import java.util.List;
 import java.util.Map;

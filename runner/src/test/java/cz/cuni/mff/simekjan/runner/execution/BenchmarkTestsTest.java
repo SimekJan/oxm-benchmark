@@ -1,14 +1,13 @@
 package cz.cuni.mff.simekjan.runner.execution;
 
-import queries.northwind.hibernate.queries.Query01_select_indexed;
-import queries.northwind.hibernate.queries.Query07_join_indexed;
-import queries.northwind.params.Q1_Params;
+import dataset.northwind.hibernate.queries.Query01_select_indexed;
+import dataset.northwind.hibernate.queries.Query07_join_indexed;
+import dataset.northwind.params.Q1_Params;
 import cz.cuni.mff.simekjan.runner.api.NoParams;
 import cz.cuni.mff.simekjan.runner.backend.hibernate.HibernateQuery;
 import cz.cuni.mff.simekjan.runner.config.RunnerConfig;
 import cz.cuni.mff.simekjan.runner.registration.QueryRegistration;
 import cz.cuni.mff.simekjan.runner.registration.RegistrationRegistry;
-import cz.cuni.mff.simekjan.runner.registration.Submission;
 import org.hibernate.Session;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
