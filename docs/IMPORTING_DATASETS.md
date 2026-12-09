@@ -56,7 +56,7 @@ script. The PostgreSQL container mounts `./generatedData` read-only at `/generat
 ```shell
 docker compose exec -T postgres psql -U postgres -d postgres \
   -v ON_ERROR_STOP=1 --single-transaction \
-  < runner/example-submission/src/main/java/queries/northwind/hibernate/import/CreateTables.sql
+  < runner/example-submission/src/main/java/dataset/northwind/hibernate/import/CreateTables.sql
 ```
 
 To delete the eight example-submission tables and their data, run this against the same database used for import:
@@ -64,7 +64,7 @@ To delete the eight example-submission tables and their data, run this against t
 ```shell
 docker compose exec -T postgres psql -U postgres -d postgres \
   -v ON_ERROR_STOP=1 --single-transaction \
-  < runner/example-submission/src/main/java/queries/northwind/hibernate/import/DropTables.sql
+  < runner/example-submission/src/main/java/dataset/northwind/hibernate/import/DropTables.sql
 ```
 
 The script uses `CASCADE`, so dependent objects outside the listed tables, including foreign key constraints on other
@@ -98,7 +98,7 @@ Generate the same CSV files used by the PostgreSQL import, then run these comman
 
 ```shell
 docker compose up -d --wait mongo
-bash runner/example-submission/src/main/java/queries/northwind/mongo/import/import.sh
+bash runner/example-submission/src/main/java/dataset/northwind/mongo/import/import.sh
 ```
 
 Compose mounts `./generatedData` read-only in the MongoDB container, which runs `mongoimport` against the
@@ -127,7 +127,7 @@ Generate the same eight CSV files used by the PostgreSQL import. Start or recrea
 
 ```shell
 docker compose up -d --wait neo4j
-bash runner/example-submission/src/main/java/queries/northwind/neo4j/import/import.sh
+bash runner/example-submission/src/main/java/dataset/northwind/neo4j/import/import.sh
 ```
 
 The script imports into the default `neo4j` database using the credentials in `compose.yaml`. It creates
@@ -149,7 +149,7 @@ before retrying, run:
 
 ```shell
 docker compose exec -T neo4j cypher-shell -u neo4j -p oxm_password --fail-fast \
-  < runner/example-submission/src/main/java/queries/northwind/neo4j/import/cleanup.cypher
+  < runner/example-submission/src/main/java/dataset/northwind/neo4j/import/cleanup.cypher
 ```
 
 Cleanup deletes **every node** with any of the six labels listed above, even if the node belongs to another dataset 

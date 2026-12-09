@@ -20,22 +20,22 @@ class Neo4jRegistrationTest {
 
     @Test
     void discoversExampleEntitiesAndQueries() throws IOException {
-        Path example = Path.of("example-submission/src/main/java/queries/northwind");
-        Path relocated = directory.resolve("queries/fixture");
+        Path example = Path.of("example-submission/src/main/java/dataset/northwind");
+        Path relocated = directory.resolve("dataset/fixture");
         try (var sources = Files.walk(example)) {
             for (Path source : sources.filter(path -> path.toString().endsWith(".java")).toList()) {
                 Path target = relocated.resolve(example.relativize(source));
                 Files.createDirectories(target.getParent());
-                Files.writeString(target, Files.readString(source).replace("queries.northwind", "queries.fixture"));
+                Files.writeString(target, Files.readString(source).replace("dataset.northwind", "dataset.fixture"));
             }
         }
 
-        try (var registration = new Neo4jRegistration(directory, Path.of("queries/fixture/neo4j/queries"))) {
+        try (var registration = new Neo4jRegistration(directory, Path.of("dataset/fixture/neo4j/queries"))) {
             var entities = registration.mappedClasses().stream().map(Class::getSimpleName).collect(Collectors.toSet());
 
             assertEquals(Set.of("Customer", "CustomerDetail", "Employee", "Order", "Product", "Supplier"), entities);
             assertTrue(registration.mappedClasses().stream()
-                .allMatch(entity -> entity.getName().startsWith("queries.fixture.neo4j.entities.")));
+                .allMatch(entity -> entity.getName().startsWith("dataset.fixture.neo4j.entities.")));
             assertEquals(4, registration.queries().size());
             assertEquals(0, registration.failures().size());
         }

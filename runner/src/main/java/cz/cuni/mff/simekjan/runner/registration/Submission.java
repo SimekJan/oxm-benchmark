@@ -68,12 +68,6 @@ public final class Submission implements AutoCloseable {
             if (sources.isEmpty()) {
                 throw new IllegalArgumentException("No Java sources in submission: " + sourceDir);
             }
-            for (Path source : sources) {
-                Path relative = root.relativize(source);
-                if (relative.getNameCount() < 2 || !relative.getName(0).toString().equals("queries")) {
-                    throw new IllegalArgumentException("Submission source must be under queries/: " + source);
-                }
-            }
             Path output = Files.createTempDirectory("oxm-submission-");
             try {
                 compile(compiler, sources, output);

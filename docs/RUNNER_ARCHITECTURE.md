@@ -92,8 +92,8 @@ The submission consists of Java sources compiled by the runner at startup. The d
 runner/example-submission/src/main/java/
 ```
 
-Set `runner.sourceDir` to use another source root. Paths under that root must match the Java packages, all of which
-must begin with `queries` (for example `queries/sales/Orders.java` declares `queries.sales.Orders`). Each concrete
+Set `runner.sourceDir` to use another source root. Paths under that root must match the Java packages
+(for example `dataset/sales/Orders.java` declares `dataset.sales.Orders`). Each concrete
 query implements `HibernateQuery`, `MongoQuery` or `Neo4jQuery` and has a public no-argument constructor; Hibernate
 `@Entity`, MongoDB `@Document` and Neo4j `@Node` classes are discovered throughout the source tree. Helpers and parameter classes belong in the same tree.
 The runner compiles all sources together with the application runtime classpath, including Lombok's explicitly
@@ -157,9 +157,9 @@ runner:
   queries: []                     # Empty selects all registered queries.
   paramsFile: ./runner/example-submission/params.yaml
   sourceDir: ./runner/example-submission/src/main/java
-  hibernateQueryDir: queries/northwind/hibernate/queries
-  mongoQueryDir: queries/northwind/mongo/queries
-  neo4jQueryDir: queries/northwind/neo4j/queries
+  hibernateQueryDir: dataset/northwind/hibernate/queries
+  mongoQueryDir: dataset/northwind/mongo/queries
+  neo4jQueryDir: dataset/northwind/neo4j/queries
   timeoutMs: 30000
   outputDir: ./runner/out
   databases:

@@ -119,7 +119,7 @@ docker compose up -d postgres
 ```shell
 docker compose exec -T postgres psql -U postgres -d postgres \
   -v ON_ERROR_STOP=1 --single-transaction \
-  < runner/example-submission/src/main/java/queries/northwind/hibernate/import/CreateTables.sql
+  < runner/example-submission/src/main/java/dataset/northwind/hibernate/import/CreateTables.sql
 ```
 
 ### Running queries through Hibernate ORM
@@ -152,7 +152,7 @@ Following command removes all imported tables from the database. You can run it 
 ```shell
 docker compose exec -T postgres psql -U postgres -d postgres \
   -v ON_ERROR_STOP=1 --single-transaction \
-  < runner/example-submission/src/main/java/queries/northwind/hibernate/import/DropTables.sql
+  < runner/example-submission/src/main/java/dataset/northwind/hibernate/import/DropTables.sql
 ```
 
 ### Additional created files
