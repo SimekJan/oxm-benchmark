@@ -95,6 +95,20 @@ class ParameterLoaderTest {
     }
 
     @Test
+    void rejectsMalformedTupleParameters() throws IOException {
+        for (String yaml : new String[]{
+            "Q3:\n  (employeeIdFrom, employeeIdTo): []\n",
+            "Q3:\n  (employeeIdFrom, employeeIdTo): [[42]]\n",
+            "Q3:\n  (employeeIdFrom, employeeIdTo): [[42,]]\n",
+            "Q3:\n  (employeeIdFrom, employeeIdTo): [42]\n"
+        }) {
+            Path file = write(yaml);
+            assertThrows(IllegalArgumentException.class,
+                () -> loader.loadAll(file, new Query03_range_query_indexed()), yaml);
+        }
+    }
+
+    @Test
     void rejectsInvalidDateAndCharacter() throws IOException {
         for (String yaml : new String[]{
             "Q1:\n  date: invalid\n  letter: S\n", "Q1:\n  date: 2026-10-01\n  letter: Steve\n"

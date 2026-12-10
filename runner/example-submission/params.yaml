@@ -3,11 +3,14 @@ Q1:
 Q2:
   firstName: [ Steve, John ]
 Q3:
-  employeeIdFrom: [ 42, 50, 0 ]
-  employeeIdTo: [ 43, 51, 100 ]
+  (employeeIdFrom, employeeIdTo):
+    - [ 42, 43 ]
+    - [ 50, 51 ]
+    - [ 0, 100 ]
 Q4:
-  unitPriceFrom: 10.0
-  unitPriceTo: 20.0
+  (unitPriceFrom, unitPriceTo):
+    - [ 10.0, 20.0 ]
 Q10:
-  supplierIdFrom: [ 1, 2 ]
-  supplierIdTo: [ 10, 20 ]
+  (supplierIdFrom, supplierIdTo):
+    - [ 1, 10 ]
+    - [ 2, 20 ]
