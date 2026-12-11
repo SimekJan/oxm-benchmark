@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# List the required CSV tables and their expected headers.
 tables=(
   'employees|employee_id,last_name,first_name,birth_date,hire_date,city,reports_to'
   'customers|customer_id,company_name,city'
@@ -12,6 +13,7 @@ tables=(
   'order_product_relationships|orders_order_id,products_product_id'
 )
 
+# Check that all CSV batches are present, readable, and have the expected headers.
 shopt -s nullglob
 for table in "${tables[@]}"; do
   IFS='|' read -r name expected_header <<< "$table"
@@ -38,6 +40,7 @@ for table in "${tables[@]}"; do
   done
 done
 
+# Locate the import script and check that no Northwind nodes already exist.
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 existing=$(docker compose exec -T neo4j cypher-shell -u neo4j -p oxm_password --format plain \
   'MATCH (n) WHERE any(label IN labels(n) WHERE label IN ["Employee", "Customer", "CustomerDetail", "Supplier", "Product", "Order", "NorthwindEmployee", "NorthwindCustomer", "NorthwindCustomerDetail", "NorthwindSupplier", "NorthwindProduct", "NorthwindOrder"]) RETURN count(n) AS existing;')
@@ -46,6 +49,7 @@ if [[ "$existing" != $'existing\n0' ]]; then
   exit 1
 fi
 
+# Pass the batch file paths and import script to Neo4j's cypher-shell. Import the data themselves.
 {
   for table in "${tables[@]}"; do
     IFS='|' read -r name expected_header <<< "$table"
@@ -60,6 +64,7 @@ fi
   cat "$script_dir/import.cypher"
 } | docker compose exec -T neo4j cypher-shell -u neo4j -p oxm_password --fail-fast
 
+# Check that imported Northwind nodes have their business IDs.
 invalid=$(docker compose exec -T neo4j cypher-shell -u neo4j -p oxm_password --format plain '
   MATCH (n)
   WHERE (n:Employee AND n.employee_id IS NULL)

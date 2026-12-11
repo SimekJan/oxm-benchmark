@@ -13,6 +13,7 @@ tables=(
   'order_product_relationships|orders_order_id,products_product_id|orders_order_id.int64(),products_product_id.int64()'
 )
 
+# Checks if the CSV files exist and have the expected headers. It also checks that all batches are present.
 shopt -s nullglob
 for table in "${tables[@]}"; do
   IFS='|' read -r collection expected_header fields <<< "$table"
@@ -40,6 +41,7 @@ for table in "${tables[@]}"; do
   done
 done
 
+# Checks if the Northwind collections already exist in the MongoDB database.
 docker compose exec -T mongo mongosh --quiet northwind --eval '
   const names = ["employees", "customers", "customers_details", "suppliers",
     "products", "orders", "suppliers_relationships", "order_product_relationships"];
@@ -49,6 +51,7 @@ docker compose exec -T mongo mongosh --quiet northwind --eval '
   }
 '
 
+# Imports the CSV files into the MongoDB collections.
 for table in "${tables[@]}"; do
   IFS='|' read -r collection expected_header fields <<< "$table"
   for file in ./generatedData/csv/"${collection}"_[0-9]*.csv; do
@@ -60,6 +63,7 @@ for table in "${tables[@]}"; do
   done
 done
 
+# Validate business keys and relationships, create unique indexes, and denormalize order-product references.
 docker compose exec -T mongo mongosh --quiet northwind --eval '
   for (const [name, field] of [["employees", "employee_id"], ["customers", "customer_id"],
     ["customers_details", "customer_id"],
