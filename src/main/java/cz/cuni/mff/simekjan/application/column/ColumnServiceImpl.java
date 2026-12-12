@@ -34,8 +34,19 @@ public class ColumnServiceImpl implements ColumnService {
         column.setName(columnSchema.getName());
         column.setDatatype(columnSchema.getDatatype());
         column.setIndexed(Boolean.TRUE.equals(columnSchema.getIndexed()));
-        column.setPartOfKey(Boolean.TRUE.equals(columnSchema.getIsKey()));
+        if (columnSchema.getNumberOfUniqueValues() != null) {
+            column.setNumberOfUniqueValues(columnSchema.getNumberOfUniqueValues());
+        }
+        column.setUniqueValues(Boolean.TRUE.equals(columnSchema.getUniqueValues()));
+        column.setPartOfKey(Boolean.TRUE.equals(columnSchema.getPartOfKey()));
         column.setOptional(Boolean.TRUE.equals(columnSchema.getOptional()));
+        column.setDistribution(columnSchema.getDistribution());
+        column.setRegexPattern(columnSchema.getRegexPattern());
+        if (columnSchema.getValueDistribution() != null) {
+            columnSchema.getValueDistribution().forEach(valueDistribution ->
+                column.getValueDistribution().put(valueDistribution.getValue(), valueDistribution.getCount())
+            );
+        }
         column.setTable(table);
 
         ColumnEntity savedColumn = columnRepository.save(column);

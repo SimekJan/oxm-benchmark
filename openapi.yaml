@@ -730,10 +730,20 @@ components:
                       $ref: "#/components/schemas/ColumnDatatype"
                     indexed:
                       type: boolean
-                    isKey:
+                    numberOfUniqueValues:
+                      type: integer
+                    uniqueValues:
+                      type: boolean
+                    partOfKey:
                       type: boolean
                     optional:
                       type: boolean
+                    valueDistribution:
+                      $ref: "#/components/schemas/ValueDistribution"
+                    distribution:
+                      $ref: "#/components/schemas/FunctionDistribution"
+                    regexPattern:
+                      type: string
         relationships:
           type: array
           items:

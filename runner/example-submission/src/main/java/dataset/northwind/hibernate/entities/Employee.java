@@ -24,10 +24,10 @@ public class Employee implements java.io.Serializable {
     @Column(name = "employee_id")
     private Long employeeId;
 
-    @Column(name = "last_name", nullable = false, length = 20)
+    @Column(name = "last_name", nullable = false, length = 25)
     private String lastName;
 
-    @Column(name = "first_name", nullable = false, length = 20)
+    @Column(name = "first_name", nullable = false, length = 25)
     private String firstName;
 
     @Column(name = "birth_date", length = 13)

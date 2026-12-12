@@ -11,17 +11,19 @@
             "name": "customer_id",
             "datatype": "integer",
             "indexed": true,
-            "isKey": true,
+            "partOfKey": true,
             "optional": false
           },
           {
             "name": "company_name",
             "datatype": "string",
+            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
             "optional": false
           },
           {
             "name": "city",
             "datatype": "string",
+            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
             "optional": true
           }
         ]
@@ -33,7 +35,7 @@
             "name": "customer_id",
             "datatype": "integer",
             "indexed": true,
-            "isKey": true,
+            "partOfKey": true,
             "optional": false
           },
           {
@@ -65,17 +67,19 @@
             "name": "employee_id",
             "datatype": "integer",
             "indexed": true,
-            "isKey": true,
+            "partOfKey": true,
             "optional": false
           },
           {
             "name": "last_name",
             "datatype": "string",
+            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
             "optional": false
           },
           {
             "name": "first_name",
             "datatype": "string",
+            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
             "optional": false
           },
           {
@@ -91,6 +95,7 @@
           {
             "name": "city",
             "datatype": "string",
+            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
             "optional": true
           },
           {
@@ -107,7 +112,7 @@
             "name": "order_id",
             "datatype": "integer",
             "indexed": true,
-            "isKey": true,
+            "partOfKey": true,
             "optional": false
           },
           {
@@ -134,12 +139,13 @@
             "name": "product_id",
             "datatype": "integer",
             "indexed": true,
-            "isKey": true,
+            "partOfKey": true,
             "optional": false
           },
           {
             "name": "product_name",
             "datatype": "string",
+            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
             "optional": false
           },
           {
@@ -166,17 +172,19 @@
             "name": "supplier_id",
             "datatype": "integer",
             "indexed": true,
-            "isKey": true,
+            "partOfKey": true,
             "optional": false
           },
           {
             "name": "company_name",
             "datatype": "string",
+            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
             "optional": false
           },
           {
             "name": "city",
             "datatype": "string",
+            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
             "optional": true
           }
         ]
