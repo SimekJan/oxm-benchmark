@@ -547,8 +547,10 @@ components:
           type: boolean
         valueDistribution:
           $ref: "#/components/schemas/ValueDistribution"
-        distribution:
-          $ref: "#/components/schemas/FunctionDistribution"
+        functionDistribution:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ColumnFunctionDistribution"
         regexPattern:
           type: string
 
@@ -556,6 +558,24 @@ components:
       description: Functions for distribution definitions
       type: string
       enum: [ general, normal, exponential, uniform, logarithmic ]
+
+    ColumnFunctionDistribution:
+      type: object
+      required:
+        - distribution
+      properties:
+        distribution:
+          $ref: "#/components/schemas/FunctionDistribution"
+        min:
+          type: number
+          format: double
+        max:
+          type: number
+          format: double
+        start:
+          type: string
+          enum: [ min, max ]
+          default: min
 
     UpdateRelationshipCommand:
       description: Command for updating statistics for relationships.
@@ -740,8 +760,8 @@ components:
                       type: boolean
                     valueDistribution:
                       $ref: "#/components/schemas/ValueDistribution"
-                    distribution:
-                      $ref: "#/components/schemas/FunctionDistribution"
+                    functionDistribution:
+                      $ref: "#/components/schemas/ColumnFunctionDistribution"
                     regexPattern:
                       type: string
         relationships:
@@ -950,6 +970,8 @@ components:
           type: boolean
         valueDistribution:
           $ref: "#/components/schemas/ValueDistribution"
+        functionDistribution:
+          $ref: "#/components/schemas/ColumnFunctionDistribution"
         percentiles:
           $ref: "#/components/schemas/Percentiles"
       example:
