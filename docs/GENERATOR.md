@@ -30,6 +30,27 @@ to generate relationships data.
 
 ## Value distributions
 
+### Explicit value distribution
+
+`valueDistribution` is an array of `{ "value": "...", "count": n }` pairs
+for an ordinary column, rather than a sampling formula. Values are strings
+parsed according to the column datatype (string, boolean, integer, float, or
+ISO date); duplicate values are rejected. Counts are nonnegative integer
+weights with a positive total. A zero-weight value is never selected.
+
+The generator sorts values by their string representation, builds cumulative
+weights, and uses a seeded random draw and binary search to select a value for
+each row. Thus a value's probability is `count / sum(counts)`; counts are not
+exact output quotas. A configured string regex must match every listed value.
+Updating the array replaces it; an empty array clears it.
+
+Both `valueDistribution` and `functionDistribution` may be saved, but
+generation rejects a column with both set. Neither is required; without either,
+the default datatype generator is used. Value distributions are not supported
+for key or foreign-key generation, or for relationships.
+
+### Function distribution
+
 A function distribution defines a fixed sampling formula; it does not accept a
 custom curve or parameters beyond `min`, `max`, and `start`. The formulas first
 produce a normalized sample `x` in `[0, 1]`, then map it to the configured value
