@@ -546,7 +546,9 @@ components:
         optional:
           type: boolean
         valueDistribution:
-          $ref: "#/components/schemas/ValueDistribution"
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ValueDistribution"
         functionDistribution:
           nullable: true
           allOf:
@@ -955,7 +957,6 @@ components:
         - numberOfUniqueValues
         - indexed
         - uniqueValues
-        - valueDistribution
       properties:
         numberOfValues:
           type: integer

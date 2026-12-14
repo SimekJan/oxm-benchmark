@@ -1,6 +1,7 @@
 package cz.cuni.mff.simekjan.generator;
 
 import com.github.curiousoddman.rgxgen.RgxGen;
+import cz.cuni.mff.simekjan.application.column.ColumnValueDistribution;
 import cz.cuni.mff.simekjan.model.ColumnDatatype;
 
 import java.time.LocalDate;
@@ -53,6 +54,10 @@ public class DataProvider {
 
     Object generateNumeric(ColumnDatatype datatype, NumericDistribution distribution) {
         return distribution.generate(random, datatype);
+    }
+
+    Object generateDistributedValue(ColumnValueDistribution distribution) {
+        return distribution.sample(random);
     }
 
     public LocalDate generateDateType() {

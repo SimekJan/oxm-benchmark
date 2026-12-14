@@ -21,10 +21,20 @@ public final class ColumnConfigurationValidator {
      * @param foreignKey whether the column is a foreign key
      */
     public static void validate(ColumnEntity column, boolean foreignKey) {
+        validateRegexDatatype(column);
+        ColumnValueDistribution.validate(column);
+        validateFunctionDistribution(column, foreignKey);
+    }
+
+    private static void validateRegexDatatype(ColumnEntity column) {
         ColumnDatatype type = column.getDatatype();
         if (column.getRegexPattern() != null && type != ColumnDatatype.STRING) {
             throw new ColumnConfigurationException("Regex is not implemented for datatype " + type);
         }
+    }
+
+    private static void validateFunctionDistribution(ColumnEntity column, boolean foreignKey) {
+        ColumnDatatype type = column.getDatatype();
         ColumnDistribution distribution = column.getFunctionDistribution();
         if (distribution == null) {
             return;
@@ -39,6 +49,22 @@ public final class ColumnConfigurationValidator {
         Double min = distribution.getMin();
         Double max = distribution.getMax();
         validateMinMax(min, max, type, distribution);
+    }
+
+    public static ColumnValueDistribution validateForGeneration(ColumnEntity column, boolean foreignKey) {
+        boolean hasValues = column.getValueDistribution() != null && !column.getValueDistribution().isEmpty();
+        if (hasValues && column.getFunctionDistribution() != null) {
+            throw new ColumnConfigurationException("Value distribution and function distribution cannot both be set for column "
+                + column.getName());
+        }
+        if (hasValues && (column.isPartOfKey() || foreignKey)) {
+            throw new ColumnConfigurationException("Value distribution is not supported on key or foreign-key column "
+                + column.getName());
+        }
+        validateRegexDatatype(column);
+        ColumnValueDistribution valueDistribution = ColumnValueDistribution.from(column);
+        validateFunctionDistribution(column, foreignKey);
+        return valueDistribution;
     }
 
     /**

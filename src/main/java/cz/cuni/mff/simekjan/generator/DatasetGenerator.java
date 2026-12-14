@@ -2,6 +2,7 @@ package cz.cuni.mff.simekjan.generator;
 
 import cz.cuni.mff.simekjan.application.column.ColumnEntity;
 import cz.cuni.mff.simekjan.application.column.ColumnConfigurationValidator;
+import cz.cuni.mff.simekjan.application.column.ColumnValueDistribution;
 import cz.cuni.mff.simekjan.application.dataset.DatasetEntity;
 import cz.cuni.mff.simekjan.application.relationship.RelationshipEntity;
 import cz.cuni.mff.simekjan.application.table.TableEntity;
@@ -157,7 +158,8 @@ public class DatasetGenerator {
         List<ColumnSpec> specs = new ArrayList<>();
         for (ColumnEntity column : table.getColumns()) {
             ForeignKey foreignKey = foreignKeys.get(column);
-            ColumnConfigurationValidator.validate(column, foreignKey != null);
+            ColumnValueDistribution valueDistribution =
+                ColumnConfigurationValidator.validateForGeneration(column, foreignKey != null);
             if (foreignKey != null) {
                 ColumnEntity referenced = foreignKey.referenced();
                 int referencedRows = rowCount(referenced.getTable());
@@ -177,12 +179,13 @@ public class DatasetGenerator {
                 }
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(),
                     foreignKey.unique() ? ColumnKind.UNIQUE_FOREIGN_KEY : ColumnKind.FOREIGN_KEY,
-                    referenced.getTable().getName(), referencedRows, null, null));
+                    referenced.getTable().getName(), referencedRows, null, null, null));
             } else if (column.isPartOfKey()) {
-                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.OWN_ID, null, 0, null, null));
+                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.OWN_ID, null, 0, null, null, null));
             } else {
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.VALUE, null, 0,
-                    column.getRegexPattern(), NumericDistribution.from(column.getFunctionDistribution())));
+                    column.getRegexPattern(), NumericDistribution.from(column.getFunctionDistribution()),
+                    valueDistribution));
             }
         }
         return specs;
@@ -241,7 +244,7 @@ public class DatasetGenerator {
 
     private record ColumnSpec(String name, ColumnDatatype datatype, ColumnKind kind,
                               String referencedTable, long referencedRows, String regexPattern,
-                              NumericDistribution distribution) {
+                              NumericDistribution distribution, ColumnValueDistribution valueDistribution) {
     }
 
     /**
@@ -268,9 +271,11 @@ public class DatasetGenerator {
                             pickReferencedRow(foreignKeyRandom, column.referencedRows())), column.datatype());
                         case UNIQUE_FOREIGN_KEY ->
                             idValue(idGenerator.getId(column.referencedTable(), rowNumber), column.datatype());
-                        case VALUE -> column.distribution() == null
-                            ? generateValue(dataProvider, column.datatype(), column.regexPattern())
-                            : dataProvider.generateNumeric(column.datatype(), column.distribution());
+                        case VALUE -> column.valueDistribution() != null
+                            ? dataProvider.generateDistributedValue(column.valueDistribution())
+                            : column.distribution() == null
+                                ? generateValue(dataProvider, column.datatype(), column.regexPattern())
+                                : dataProvider.generateNumeric(column.datatype(), column.distribution());
                     });
                 }
                 rows.add(row);
