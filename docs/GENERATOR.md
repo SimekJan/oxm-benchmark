@@ -6,6 +6,13 @@ Vocabulary:
 - IdGenerator: Deterministic mapping from a table name and row number to that record's integer ID.
 - ID image: The dense integer space partitioned into a disjoint range for each table.
 
+## Generation overview
+
+The generator takes a dataset schema and row counts, generates each table in row
+batches, and writes the completed data as CSV or JSON. It generates values from
+the column datatype and configuration. Additional relationship configuration is used 
+to generate relationships data.
+
 ## Architecture
 
 - Each table is divided into row batches. All batches for all tables are submitted together to a shared worker pool and processed concurrently, up to the pool's capacity. Generation does not wait for one table or batch to finish before scheduling the others. The worker-pool implementation and sizing are not prescribed here.
@@ -20,6 +27,37 @@ Vocabulary:
   - table data are generated in row batches to avoid running out of memory
   - completed row batches make up the table's generated file
   - generation is complete when all table batches have finished
+
+## Value distributions
+
+A function distribution defines a fixed sampling formula; it does not accept a
+custom curve or parameters beyond `min`, `max`, and `start`. The formulas first
+produce a normalized sample `x` in `[0, 1]`, then map it to the configured value
+range as `min + x * (max - min)`. In the formulas below, each `U`, `U1`, and
+`U2` is an independent random value uniformly sampled from `[0, 1)`.
+
+| Distribution | Normalized sample `x` |
+|---|---|
+| `uniform` and `general` | `U` |
+| `normal` | `0.5 + sqrt(-2 * ln(1 - U1)) * cos(2 * pi * U2) / 6`; redraw if the result is outside `[0, 1]` |
+| `exponential` | `-ln(1 - U * (1 - exp(-5))) / 5` |
+| `logarithmic` | `(exp(U * ln(10)) - 1) / 9` |
+
+The normal formula is a Box-Muller sample centered at `0.5` with standard
+deviation `1/6`, rejected and resampled outside `[0, 1]`. The exponential and
+logarithmic formulas both concentrate samples near `min` by default. Setting
+`start` to `max` replaces `x` with `1 - x` for those two distributions,
+concentrating samples near `max`; `start` does not affect the other
+distributions. If omitted, `start` defaults to `min`.
+
+For integer columns, `min` and `max` are inclusive integral bounds. `uniform`
+and `general` choose an integer uniformly from that range; the other
+distributions map `x` to an integer offset with `floor(x * count)`, capped at
+`count - 1`, where `count = max - min + 1`. For float columns, the mapped value
+is rounded to a representable float and kept within the configured bounds.
+For example, `docs/example/northwind-schema.json` configures the `unit_price`
+column with a normal distribution between 5 and 100.
+
 
 ### ID generator implementation
 
