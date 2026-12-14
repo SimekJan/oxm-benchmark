@@ -167,7 +167,25 @@
           {
             "name": "category",
             "datatype": "string",
-            "optional": true
+            "optional": true,
+            "valueDistribution": [
+              {
+                "value": "Beverages",
+                "count": 10
+              },
+              {
+                "value": "Condiments",
+                "count": 5
+              },
+              {
+                "value": "Confections",
+                "count": 1
+              },
+              {
+                "value": "Produce",
+                "count": 1
+              }
+            ]
           }
         ]
       },
