@@ -44,16 +44,9 @@ public class DataProvider {
         return random.nextBoolean();
     }
 
-    public int generateIntegerType() {
-        return random.nextInt(1_000_000);
-    }
-
-    public float generateFloatType() {
-        return random.nextFloat(0F, 1_000F);
-    }
-
     Object generateNumeric(ColumnDatatype datatype, NumericDistribution distribution) {
-        return distribution.generate(random, datatype);
+        NumericDistribution effective = distribution == null ? NumericDistribution.defaultFor(datatype) : distribution;
+        return effective.generate(random, datatype);
     }
 
     Object generateDistributedValue(ColumnValueDistribution distribution) {

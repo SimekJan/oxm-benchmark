@@ -273,9 +273,8 @@ public class DatasetGenerator {
                             idValue(idGenerator.getId(column.referencedTable(), rowNumber), column.datatype());
                         case VALUE -> column.valueDistribution() != null
                             ? dataProvider.generateDistributedValue(column.valueDistribution())
-                            : column.distribution() == null
-                                ? generateValue(dataProvider, column.datatype(), column.regexPattern())
-                                : dataProvider.generateNumeric(column.datatype(), column.distribution());
+                            : generateValue(dataProvider, column.datatype(), column.regexPattern(),
+                                column.distribution());
                     });
                 }
                 rows.add(row);
@@ -331,14 +330,14 @@ public class DatasetGenerator {
         }
     }
 
-    private static Object generateValue(DataProvider dataProvider, ColumnDatatype datatype, String regexPattern) {
+    private static Object generateValue(DataProvider dataProvider, ColumnDatatype datatype, String regexPattern,
+                                        NumericDistribution distribution) {
         return switch (datatype) {
             case STRING -> regexPattern == null
                 ? dataProvider.generateStringType()
                 : dataProvider.generateStringType(regexPattern);
             case BOOLEAN -> dataProvider.generateBooleanType();
-            case INTEGER -> dataProvider.generateIntegerType();
-            case FLOAT -> dataProvider.generateFloatType();
+            case INTEGER, FLOAT -> dataProvider.generateNumeric(datatype, distribution);
             case DATE -> dataProvider.generateDateType();
         };
     }

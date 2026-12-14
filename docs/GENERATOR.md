@@ -46,8 +46,10 @@ Updating the array replaces it; an empty array clears it.
 
 Both `valueDistribution` and `functionDistribution` may be saved, but
 generation rejects a column with both set. Neither is required; without either,
-the default datatype generator is used. Value distributions are not supported
-for key or foreign-key generation, or for relationships.
+the default datatype generator is used. Numeric defaults use uniform sampling:
+integers range from 0 to 999,999 inclusive, and floats from 0 inclusive to
+1,000 exclusive.  Value distributions are not supported for key or foreign-key 
+generation, or for relationships.
 
 ### Function distribution
 

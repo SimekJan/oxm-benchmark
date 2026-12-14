@@ -18,9 +18,22 @@ import java.util.SplittableRandom;
  */
 record NumericDistribution(FunctionDistribution distribution, double min, double max, StartEnum start) {
 
+    private static final NumericDistribution DEFAULT_INTEGER =
+        new NumericDistribution(FunctionDistribution.UNIFORM, 0, 999_999, StartEnum.MIN);
+    private static final NumericDistribution DEFAULT_FLOAT =
+        new NumericDistribution(FunctionDistribution.UNIFORM, 0, Math.nextDown(1_000F), StartEnum.MIN);
+
     static NumericDistribution from(ColumnDistribution value) {
         return value == null ? null
             : new NumericDistribution(value.getDistribution(), value.getMin(), value.getMax(), value.getStart());
+    }
+
+    static NumericDistribution defaultFor(ColumnDatatype datatype) {
+        return switch (datatype) {
+            case INTEGER -> DEFAULT_INTEGER;
+            case FLOAT -> DEFAULT_FLOAT;
+            default -> throw new IllegalArgumentException("Unsupported numeric datatype: " + datatype);
+        };
     }
 
     /**
@@ -40,6 +53,9 @@ record NumericDistribution(FunctionDistribution distribution, double min, double
             return (int) (first + offset);
         }
 
+        if (datatype != ColumnDatatype.FLOAT) {
+            throw new IllegalArgumentException("Unsupported numeric datatype: " + datatype);
+        }
         float first = (float) min;
         float last = (float) max;
         first = first < min ? Math.nextUp(first) : first;
