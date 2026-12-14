@@ -40,7 +40,9 @@ public class ColumnServiceImpl implements ColumnService {
         column.setUniqueValues(Boolean.TRUE.equals(columnSchema.getUniqueValues()));
         column.setPartOfKey(Boolean.TRUE.equals(columnSchema.getPartOfKey()));
         column.setOptional(Boolean.TRUE.equals(columnSchema.getOptional()));
-        column.setDistribution(columnSchema.getDistribution());
+        if (columnSchema.getFunctionDistribution() != null) {
+            column.setFunctionDistribution(columnMapper.toColumnDistribution(columnSchema.getFunctionDistribution()));
+        }
         column.setRegexPattern(columnSchema.getRegexPattern());
         if (columnSchema.getValueDistribution() != null) {
             columnSchema.getValueDistribution().forEach(valueDistribution ->
@@ -49,6 +51,7 @@ public class ColumnServiceImpl implements ColumnService {
         }
         column.setTable(table);
 
+        ColumnConfigurationValidator.validate(column, false);
         ColumnEntity savedColumn = columnRepository.save(column);
         table.getColumns().add(savedColumn);
     }
@@ -94,8 +97,9 @@ public class ColumnServiceImpl implements ColumnService {
         if (command.getOptional() != null) {
             column.setOptional(command.getOptional());
         }
-        if (command.getDistribution() != null) {
-            column.setDistribution(command.getDistribution());
+        if (command.getFunctionDistribution() != null && command.getFunctionDistribution().isPresent()) {
+            var value = command.getFunctionDistribution().get();
+            column.setFunctionDistribution(columnMapper.toColumnDistribution(value));
         }
         if (command.getValueDistribution() != null) {
             command.getValueDistribution().forEach(valueDistribution ->
@@ -105,6 +109,9 @@ public class ColumnServiceImpl implements ColumnService {
         if (command.getRegexPattern() != null) {
             column.setRegexPattern(command.getRegexPattern());
         }
+        boolean foreignKey = relationshipService.getRelationshipsForColumn(columnId).stream()
+            .anyMatch(relationship -> ColumnConfigurationValidator.isForeignKey(relationship, columnId));
+        ColumnConfigurationValidator.validate(column, foreignKey);
     }
 
     private ColumnEntity getColumnEntity(UUID columnId) {

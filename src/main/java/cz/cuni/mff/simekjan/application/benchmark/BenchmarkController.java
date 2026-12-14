@@ -1,6 +1,7 @@
 package cz.cuni.mff.simekjan.application.benchmark;
 
 import cz.cuni.mff.simekjan.api.BenchmarkApi;
+import cz.cuni.mff.simekjan.application.column.ColumnConfigurationException;
 import cz.cuni.mff.simekjan.application.dataset.DatasetService;
 import cz.cuni.mff.simekjan.application.query.QueryService;
 import cz.cuni.mff.simekjan.model.*;
@@ -51,6 +52,8 @@ public class BenchmarkController implements BenchmarkApi {
         try {
             benchmarkService.generateData(benchmarkId, generateBenchmarkCommand);
             return ResponseEntity.accepted().build();
+        } catch (ColumnConfigurationException exception) {
+            throw exception;
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().build();
         } catch (BenchmarkService.BenchmarkNotFoundException | DatasetService.DatasetNotFoundException exception) {

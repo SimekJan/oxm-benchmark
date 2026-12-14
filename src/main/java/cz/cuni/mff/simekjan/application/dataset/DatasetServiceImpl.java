@@ -1,6 +1,7 @@
 package cz.cuni.mff.simekjan.application.dataset;
 
 import cz.cuni.mff.simekjan.application.column.ColumnEntity;
+import cz.cuni.mff.simekjan.application.column.ColumnConfigurationValidator;
 import cz.cuni.mff.simekjan.application.dataset.mapper.DatasetMapper;
 import cz.cuni.mff.simekjan.application.query.QueryService;
 import cz.cuni.mff.simekjan.application.relationship.RelationshipEntity;
@@ -100,6 +101,14 @@ public class DatasetServiceImpl implements DatasetService {
             relationship.setTargetColumn(resolveColumn(
                 tablesByName, relationshipSchema.getToTable(), relationshipSchema.getToColumn(), "target"
             ));
+            ColumnEntity dependent = switch (relationship.getRelationshipType()) {
+                case MANY_TO_ONE, ONE_TO_ONE -> relationship.getSourceColumn();
+                case ONE_TO_MANY -> relationship.getTargetColumn();
+                case MANY_TO_MANY -> null;
+            };
+            if (dependent != null) {
+                ColumnConfigurationValidator.validate(dependent, true);
+            }
             dataset.getRelationships().add(relationship);
         }
 

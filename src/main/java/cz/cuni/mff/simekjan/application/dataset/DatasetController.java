@@ -1,5 +1,6 @@
 package cz.cuni.mff.simekjan.application.dataset;
 
+import cz.cuni.mff.simekjan.application.column.ColumnConfigurationException;
 import cz.cuni.mff.simekjan.api.DatasetApi;
 import cz.cuni.mff.simekjan.application.query.QueryService;
 import cz.cuni.mff.simekjan.application.query.QueryService.QuerySetCreationNotImplementedException;
@@ -87,6 +88,8 @@ public class DatasetController implements DatasetApi {
             return ResponseEntity.status(501).build();
         } catch (DatasetService.ExecutorUnavailableException exception) {
             return ResponseEntity.status(503).build();
+        } catch (ColumnConfigurationException exception) {
+            throw exception;
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().build();
         }

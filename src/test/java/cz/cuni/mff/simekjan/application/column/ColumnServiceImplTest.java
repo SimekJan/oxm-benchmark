@@ -7,7 +7,6 @@ import cz.cuni.mff.simekjan.application.relationship.RelationshipService;
 import cz.cuni.mff.simekjan.application.table.TableEntity;
 import cz.cuni.mff.simekjan.model.ColumnDatatype;
 import cz.cuni.mff.simekjan.model.DatasetSchemaTablesInnerColumnsInner;
-import cz.cuni.mff.simekjan.model.FunctionDistribution;
 import org.junit.jupiter.api.Test;
 
 import java.util.Map;
@@ -35,7 +34,6 @@ class ColumnServiceImplTest {
               "partOfKey": true,
               "optional": true,
               "valueDistribution": [{"value": "A", "count": 4}, {"value": "B", "count": 8}],
-              "distribution": "normal",
               "regexPattern": "[A-Z]+"
             }
             """, DatasetSchemaTablesInnerColumnsInner.class);
@@ -55,7 +53,7 @@ class ColumnServiceImplTest {
         assertTrue(column.isPartOfKey());
         assertTrue(column.isOptional());
         assertEquals(Map.of("A", 4, "B", 8), column.getValueDistribution());
-        assertEquals(FunctionDistribution.NORMAL, column.getDistribution());
+        assertNull(column.getFunctionDistribution());
         assertEquals("[A-Z]+", column.getRegexPattern());
         verify(repository).save(column);
     }
@@ -77,7 +75,7 @@ class ColumnServiceImplTest {
         assertFalse(column.isPartOfKey());
         assertFalse(column.isOptional());
         assertTrue(column.getValueDistribution().isEmpty());
-        assertNull(column.getDistribution());
+        assertNull(column.getFunctionDistribution());
         assertNull(column.getRegexPattern());
     }
 }

@@ -27,6 +27,8 @@ public class ColumnController implements ColumnApi {
         try {
             columnService.changeUnusedColumnVisibility(columnId, patchColumnVisibilityCommand);
             return ResponseEntity.ok().build();
+        } catch (ColumnConfigurationException exception) {
+            throw exception;
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().build();
         } catch (ColumnService.ColumnNotFoundException exception) {
@@ -51,6 +53,8 @@ public class ColumnController implements ColumnApi {
         try {
             columnService.updateColumnValues(columnId, updateTableColumnValuesCommand);
             return ResponseEntity.ok().build();
+        } catch (ColumnConfigurationException exception) {
+            throw exception;
         } catch (IllegalArgumentException exception) {
             return ResponseEntity.badRequest().build();
         } catch (ColumnService.ColumnNotFoundException exception) {

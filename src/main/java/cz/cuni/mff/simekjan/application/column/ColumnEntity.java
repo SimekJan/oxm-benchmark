@@ -2,7 +2,6 @@ package cz.cuni.mff.simekjan.application.column;
 
 import cz.cuni.mff.simekjan.application.table.TableEntity;
 import cz.cuni.mff.simekjan.model.ColumnDatatype;
-import cz.cuni.mff.simekjan.model.FunctionDistribution;
 import jakarta.persistence.*;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
@@ -55,9 +54,8 @@ public class ColumnEntity {
     @Column(name = "is_optional", nullable = false)
     private boolean optional;
 
-    @Enumerated(EnumType.STRING)
-    @Column
-    private FunctionDistribution distribution;
+    @Embedded
+    private ColumnDistribution functionDistribution;
 
     @ElementCollection
     @CollectionTable(
