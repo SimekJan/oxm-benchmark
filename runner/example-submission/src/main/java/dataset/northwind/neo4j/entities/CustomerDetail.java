@@ -24,8 +24,14 @@ public class CustomerDetail {
     @EqualsAndHashCode.Exclude
     private Customer customer;
 
-    @Property("company_address")
-    private String companyAddress;
+    @Property("zip_code")
+    private String zipCode;
+
+    @Property("street_name")
+    private String streetName;
+
+    @Property("street_number")
+    private String streetNumber;
 
     private String currency;
 

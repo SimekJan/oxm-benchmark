@@ -48,6 +48,9 @@ public class RelationshipEntity {
     @Enumerated(EnumType.STRING)
     private RelationshipType relationshipType;
 
+    @Column(name = "allow_self_links", nullable = false, columnDefinition = "boolean not null default false")
+    private boolean allowSelfLinks;
+
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "dataset_id", nullable = false)
     @ToString.Exclude

@@ -22,8 +22,14 @@ public class CustomerDetail {
     @DocumentReference(lookup = "{ 'customer_id' : ?#{#target} }")
     private Customer customer;
 
-    @Field("company_address")
-    private String companyAddress;
+    @Field("zip_code")
+    private String zipCode;
+
+    @Field("street_name")
+    private String streetName;
+
+    @Field("street_number")
+    private String streetNumber;
 
     private String currency;
 

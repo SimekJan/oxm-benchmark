@@ -5,7 +5,7 @@ set -euo pipefail
 tables=(
   'employees|employee_id,last_name,first_name,birth_date,hire_date,city,reports_to|employee_id.int64(),last_name.string(),first_name.string(),birth_date.date(2006-01-02),hire_date.date(2006-01-02),city.string(),reports_to.int64()'
   'customers|customer_id,company_name,city|customer_id.int64(),company_name.string(),city.string()'
-  'customers_details|customer_id,company_address,currency,company_code,status|customer_id.int64(),company_address.string(),currency.string(),company_code.string(),status.string()'
+  'customers_details|customer_id,zip_code,street_name,street_number,currency,company_code,status|customer_id.int64(),zip_code.string(),street_name.string(),street_number.string(),currency.string(),company_code.string(),status.string()'
   'suppliers|supplier_id,company_name,city|supplier_id.int64(),company_name.string(),city.string()'
   'products|product_id,product_name,unit_price,supplier_id,category|product_id.int64(),product_name.string(),unit_price.double(),supplier_id.int64(),category.string()'
   'orders|order_id,order_date,employee_id,customer_id|order_id.int64(),order_date.date(2006-01-02),employee_id.int64(),customer_id.int64()'

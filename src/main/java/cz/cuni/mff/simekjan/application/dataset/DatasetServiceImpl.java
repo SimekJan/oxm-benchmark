@@ -94,6 +94,7 @@ public class DatasetServiceImpl implements DatasetService {
             relationship.setId(UUID.randomUUID());
             relationship.setName(relationshipSchema.getName());
             relationship.setRelationshipType(relationshipSchema.getRelationshipType());
+            relationship.setAllowSelfLinks(Boolean.TRUE.equals(relationshipSchema.getAllowSelfLinks()));
             relationship.setDataset(dataset);
             relationship.setSourceColumn(resolveColumn(
                 tablesByName, relationshipSchema.getFromTable(), relationshipSchema.getFromColumn(), "source"

@@ -5,7 +5,7 @@ set -euo pipefail
 tables=(
   'employees|employee_id,last_name,first_name,birth_date,hire_date,city,reports_to'
   'customers|customer_id,company_name,city'
-  'customers_details|customer_id,company_address,currency,company_code,status'
+  'customers_details|customer_id,zip_code,street_name,street_number,currency,company_code,status'
   'suppliers|supplier_id,company_name,city'
   'products|product_id,product_name,unit_price,supplier_id,category'
   'orders|order_id,order_date,employee_id,customer_id'

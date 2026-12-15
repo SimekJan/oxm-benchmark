@@ -29,7 +29,8 @@ UNWIND $customers_details AS file
 LOAD CSV WITH HEADERS FROM file AS row
 CALL (row) {
   CREATE (:CustomerDetail {
-    customer_id: toInteger(row.customer_id), company_address: row.company_address, currency: row.currency,
+    customer_id: toInteger(row.customer_id), zip_code: row.zip_code, street_name: row.street_name,
+    street_number: row.street_number, currency: row.currency,
     company_code: row.company_code, status: row.status
   })
 } IN TRANSACTIONS OF 1000 ROWS;

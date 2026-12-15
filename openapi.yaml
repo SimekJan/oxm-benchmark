@@ -790,6 +790,8 @@ components:
                 type: string
               relationshipType:
                 $ref: "#/components/schemas/RelationshipType"
+              allowSelfLinks:
+                type: boolean
 
     DatasetArray:
       description: Array of dataset information.

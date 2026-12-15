@@ -39,24 +39,49 @@
             "optional": false
           },
           {
-            "name": "company_address",
+            "name": "zip_code",
             "datatype": "string",
-            "optional": true
+            "optional": true,
+            "regexPattern": "\\d{5}"
+          },
+          {
+            "name": "street_name",
+            "datatype": "string",
+            "optional": true,
+            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?"
+          },
+          {
+            "name": "street_number",
+            "datatype": "string",
+            "optional": true,
+            "regexPattern": "\\d{3}/\\d"
           },
           {
             "name": "currency",
             "datatype": "string",
-            "optional": false
+            "optional": false,
+            "regexPattern": "[A-Z][A-Z][A-Z]"
           },
           {
             "name": "company_code",
             "datatype": "string",
-            "optional": true
+            "optional": true,
+            "regexPattern": "[A-Z][A-Z]"
           },
           {
             "name": "status",
             "datatype": "string",
-            "optional": true
+            "optional": true,
+            "valueDistribution": [
+              {
+                "value": "Active",
+                "count": 10
+              },
+              {
+                "value": "Inactive",
+                "count": 5
+              }
+            ]
           }
         ]
       },
@@ -237,7 +262,8 @@
         "fromColumn": "reports_to",
         "toTable": "employees",
         "toColumn": "employee_id",
-        "relationshipType": "many-to-one"
+        "relationshipType": "many-to-one",
+        "allowSelfLinks": false
       },
       {
         "name": "product_supplier",
@@ -261,7 +287,8 @@
         "fromColumn": "supplier_id",
         "toTable": "suppliers",
         "toColumn": "supplier_id",
-        "relationshipType": "many-to-many"
+        "relationshipType": "many-to-many",
+        "allowSelfLinks": false
       },
       {
         "name": "customer_customer_detail",

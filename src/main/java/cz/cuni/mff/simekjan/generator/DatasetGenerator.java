@@ -135,7 +135,9 @@ public class DatasetGenerator {
 
         int sourceRows = rowCount(source.getTable());
         int targetRows = rowCount(target.getTable());
-        int linksPerSource = Math.min(MANY_TO_MANY_LINKS_PER_SOURCE, targetRows);
+        boolean excludeSelf = source.getTable().equals(target.getTable()) && !relationship.isAllowSelfLinks();
+        int eligibleTargetRows = Math.max(0, targetRows - (excludeSelf ? 1 : 0));
+        int linksPerSource = Math.min(MANY_TO_MANY_LINKS_PER_SOURCE, eligibleTargetRows);
         List<Runnable> tasks = new ArrayList<>();
         if (linksPerSource == 0) {
             return tasks;
@@ -144,6 +146,7 @@ public class DatasetGenerator {
             int batchRows = Math.min(BATCH_SIZE, sourceRows - firstRow);
             tasks.add(new RelationshipBatchTask(relationship.getName(), batchNumber, firstRow, batchRows,
                 source.getTable().getName(), target.getTable().getName(), targetRows, linksPerSource,
+                excludeSelf,
                 source.getTable().getName() + ((source == target) ? "_from_" : "_") + source.getName(),
                 target.getTable().getName() + ((source == target) ? "_to_" : "_") + target.getName(),
                 source.getDatatype(), target.getDatatype(), exporters, idGenerator));
@@ -166,6 +169,13 @@ public class DatasetGenerator {
                 if (rowCount(table) > 0 && referencedRows <= 0) {
                     throw new IllegalStateException("No referenced rows for column " + column.getName());
                 }
+                boolean selfReference = referenced.getTable().equals(table);
+                if (selfReference && !foreignKey.allowSelfLinks() && referencedRows == 1
+                    && rowCount(table) > 0 && !column.isOptional()) {
+                    throw new IllegalStateException("Self-referential relationship "
+                        + foreignKey.relationshipName() + " has no eligible target for required column "
+                        + column.getName());
+                }
                 if (foreignKey.unique()) {
                     if (!referenced.isPartOfKey()
                         || createForeignKeys(referenced.getTable(), dataset).containsKey(referenced)) {
@@ -179,13 +189,15 @@ public class DatasetGenerator {
                 }
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(),
                     foreignKey.unique() ? ColumnKind.UNIQUE_FOREIGN_KEY : ColumnKind.FOREIGN_KEY,
-                    referenced.getTable().getName(), referencedRows, null, null, null));
+                    referenced.getTable().getName(), referencedRows, null, null, null,
+                    selfReference, foreignKey.allowSelfLinks()));
             } else if (column.isPartOfKey()) {
-                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.OWN_ID, null, 0, null, null, null));
+                specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.OWN_ID, null, 0,
+                    null, null, null, false, false));
             } else {
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.VALUE, null, 0,
                     column.getRegexPattern(), NumericDistribution.from(column.getFunctionDistribution()),
-                    valueDistribution));
+                    valueDistribution, false, false));
             }
         }
         return specs;
@@ -212,7 +224,7 @@ public class DatasetGenerator {
                 throw new IllegalStateException("Mismatched column types in relationship " + relationship.getName());
             }
             if (foreignKeys.put(dependent, new ForeignKey(referenced, relationship.getRelationshipType() == ONE_TO_ONE,
-                relationship.getName())) != null) {
+                relationship.getName(), relationship.isAllowSelfLinks())) != null) {
                 throw new IllegalStateException("Multiple dependencies for column " + dependent.getName());
             }
         }
@@ -227,6 +239,11 @@ public class DatasetGenerator {
         return random.nextLong(referencedRows);
     }
 
+    static long pickReferencedRow(SplittableRandom random, long referencedRows, long sourceRow) {
+        long referencedRow = random.nextLong(referencedRows - 1);
+        return referencedRow >= sourceRow ? referencedRow + 1 : referencedRow;
+    }
+
     private static Object idValue(long id, ColumnDatatype datatype) {
         return switch (datatype) {
             case INTEGER -> Math.toIntExact(id);
@@ -239,12 +256,13 @@ public class DatasetGenerator {
         VALUE, OWN_ID, FOREIGN_KEY, UNIQUE_FOREIGN_KEY
     }
 
-    private record ForeignKey(ColumnEntity referenced, boolean unique, String relationshipName) {
+    private record ForeignKey(ColumnEntity referenced, boolean unique, String relationshipName, boolean allowSelfLinks) {
     }
 
     private record ColumnSpec(String name, ColumnDatatype datatype, ColumnKind kind,
                               String referencedTable, long referencedRows, String regexPattern,
-                              NumericDistribution distribution, ColumnValueDistribution valueDistribution) {
+                              NumericDistribution distribution, ColumnValueDistribution valueDistribution,
+                              boolean selfReference, boolean allowSelfLinks) {
     }
 
     /**
@@ -267,10 +285,8 @@ public class DatasetGenerator {
                 for (ColumnSpec column : columns) {
                     row.add(switch (column.kind()) {
                         case OWN_ID -> idValue(idGenerator.getId(tableName, rowNumber), column.datatype());
-                        case FOREIGN_KEY -> idValue(idGenerator.getId(column.referencedTable(),
-                            pickReferencedRow(foreignKeyRandom, column.referencedRows())), column.datatype());
-                        case UNIQUE_FOREIGN_KEY ->
-                            idValue(idGenerator.getId(column.referencedTable(), rowNumber), column.datatype());
+                        case FOREIGN_KEY -> foreignKeyValue(column, rowNumber, foreignKeyRandom, idGenerator);
+                        case UNIQUE_FOREIGN_KEY -> uniqueForeignKeyValue(column, rowNumber, idGenerator);
                         case VALUE -> column.valueDistribution() != null
                             ? dataProvider.generateDistributedValue(column.valueDistribution())
                             : generateValue(dataProvider, column.datatype(), column.regexPattern(),
@@ -284,8 +300,34 @@ public class DatasetGenerator {
         }
     }
 
+    private static Object foreignKeyValue(ColumnSpec column, long sourceRow, SplittableRandom random,
+                                          IdGenerator idGenerator) {
+        long referencedRow;
+        if (column.selfReference() && !column.allowSelfLinks()) {
+            if (column.referencedRows() <= 1) {
+                return null;
+            }
+            referencedRow = pickReferencedRow(random, column.referencedRows(), sourceRow);
+        } else {
+            referencedRow = pickReferencedRow(random, column.referencedRows());
+        }
+        return idValue(idGenerator.getId(column.referencedTable(), referencedRow), column.datatype());
+    }
+
+    private static Object uniqueForeignKeyValue(ColumnSpec column, long sourceRow, IdGenerator idGenerator) {
+        long referencedRow = sourceRow;
+        if (column.selfReference() && !column.allowSelfLinks()) {
+            if (column.referencedRows() <= 1) {
+                return null;
+            }
+            referencedRow = (sourceRow + 1) % column.referencedRows();
+        }
+        return idValue(idGenerator.getId(column.referencedTable(), referencedRow), column.datatype());
+    }
+
     private record RelationshipBatchTask(String tableName, int batchNumber, int firstRow, int rowCount,
                                          String sourceTable, String targetTable, int targetRows, int linksPerSource,
+                                         boolean excludeSelf,
                                          String sourceColumn, String targetColumn,
                                          ColumnDatatype sourceDatatype, ColumnDatatype targetDatatype,
                                          List<DataExporter> exporters, IdGenerator idGenerator) implements Runnable {
@@ -294,14 +336,19 @@ public class DatasetGenerator {
             SplittableRandom random = new SplittableRandom(batchSeed(tableName, batchNumber));
             List<List<Object>> rows = new ArrayList<>(rowCount * linksPerSource);
             for (int i = 0; i < rowCount; i++) {
-                Object sourceId = idValue(idGenerator.getId(sourceTable, (long) firstRow + i), sourceDatatype);
+                long sourceRow = (long) firstRow + i;
+                Object sourceId = idValue(idGenerator.getId(sourceTable, sourceRow), sourceDatatype);
                 Set<Long> selected = new HashSet<>();
                 // Floyd's sampling algorithm chooses distinct targets without allocating the whole target range.
-                for (long j = (long) targetRows - linksPerSource; j < targetRows; j++) {
+                long eligibleTargetRows = excludeSelf ? (long) targetRows - 1 : targetRows;
+                for (long j = eligibleTargetRows - linksPerSource; j < eligibleTargetRows; j++) {
                     long targetRow = random.nextLong(j + 1);
                     if (!selected.add(targetRow)) {
                         targetRow = j;
                         selected.add(targetRow);
+                    }
+                    if (excludeSelf && targetRow >= sourceRow) {
+                        targetRow++;
                     }
                     Object targetId = idValue(idGenerator.getId(targetTable, targetRow), targetDatatype);
                     rows.add(List.of(sourceId, targetId));
