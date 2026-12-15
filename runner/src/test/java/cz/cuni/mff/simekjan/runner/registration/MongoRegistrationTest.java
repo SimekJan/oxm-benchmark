@@ -1,5 +1,6 @@
 package cz.cuni.mff.simekjan.runner.registration;
 
+import cz.cuni.mff.simekjan.runner.api.Query;
 import cz.cuni.mff.simekjan.runner.backend.mongodb.MongoRegistration;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -36,7 +37,11 @@ class MongoRegistrationTest {
             assertEquals(Set.of("Customer", "CustomerDetail", "Employee", "Order", "Product", "Supplier"), entities);
             assertTrue(registration.mappedClasses().stream()
                 .allMatch(entity -> entity.getName().startsWith("dataset.fixture.mongo.entities.")));
-            assertEquals(4, registration.queries().size());
+            var queries = registration.queries();
+            assertEquals(18, queries.size());
+            assertEquals(java.util.stream.IntStream.rangeClosed(1, 18)
+                .mapToObj(i -> "Q" + i).collect(Collectors.toSet()),
+                queries.stream().map(Query::id).collect(Collectors.toSet()));
             assertEquals(0, registration.failures().size());
         }
     }
