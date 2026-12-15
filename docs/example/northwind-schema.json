@@ -24,6 +24,10 @@
             "name": "city",
             "datatype": "string",
             "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
+            "numberOfUniqueValues": 20,
+            "functionDistribution": {
+              "distribution": "exponential"
+            },
             "optional": true
           }
         ]
@@ -48,7 +52,11 @@
             "name": "street_name",
             "datatype": "string",
             "optional": true,
-            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?"
+            "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
+            "numberOfUniqueValues": 100,
+            "functionDistribution": {
+              "distribution": "uniform"
+            }
           },
           {
             "name": "street_number",
@@ -60,7 +68,11 @@
             "name": "currency",
             "datatype": "string",
             "optional": false,
-            "regexPattern": "[A-Z][A-Z][A-Z]"
+            "regexPattern": "[A-Z][A-Z][A-Z]",
+            "numberOfUniqueValues": 5,
+            "functionDistribution": {
+              "distribution": "exponential"
+            }
           },
           {
             "name": "company_code",
@@ -99,28 +111,50 @@
             "name": "last_name",
             "datatype": "string",
             "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
+            "numberOfUniqueValues": 100,
+            "functionDistribution": {
+              "distribution": "exponential"
+            },
             "optional": false
           },
           {
             "name": "first_name",
             "datatype": "string",
             "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
+            "numberOfUniqueValues": 50,
+            "functionDistribution": {
+              "distribution": "exponential"
+            },
             "optional": false
           },
           {
             "name": "birth_date",
             "datatype": "date",
+            "functionDistribution": {
+              "distribution": "normal",
+              "min": "1970-01-01",
+              "max": "2005-12-31"
+            },
             "optional": true
           },
           {
             "name": "hire_date",
             "datatype": "date",
+            "functionDistribution": {
+              "distribution": "uniform",
+              "min": "2000-01-01",
+              "max": "2025-12-31"
+            },
             "optional": true
           },
           {
             "name": "city",
             "datatype": "string",
             "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
+            "numberOfUniqueValues": 20,
+            "functionDistribution": {
+              "distribution": "exponential"
+            },
             "optional": true
           },
           {
@@ -143,6 +177,11 @@
           {
             "name": "order_date",
             "datatype": "date",
+            "functionDistribution": {
+              "distribution": "uniform",
+              "min": "2000-01-01",
+              "max": "2025-12-31"
+            },
             "optional": true
           },
           {
@@ -178,8 +217,8 @@
             "datatype": "float",
             "functionDistribution": {
               "distribution": "normal",
-              "min": 5,
-              "max": 100,
+              "min": "5",
+              "max": "100",
               "start": "min"
             },
             "optional": true
@@ -234,6 +273,10 @@
             "name": "city",
             "datatype": "string",
             "regexPattern": "[A-Z][a-z]{2,11}( [A-Z][a-z]{2,11})?",
+            "numberOfUniqueValues": 20,
+            "functionDistribution": {
+              "distribution": "exponential"
+            },
             "optional": true
           }
         ]

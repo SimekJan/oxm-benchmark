@@ -73,14 +73,16 @@ logarithmic formulas both concentrate samples near `min` by default. Setting
 concentrating samples near `max`; `start` does not affect the other
 distributions. If omitted, `start` defaults to `min`.
 
-For integer columns, `min` and `max` are inclusive integral bounds. `uniform`
+`min` and `max` are JSON strings parsed according to the column datatype;
+numeric bounds use strings such as `"5"` and `"100.5"`, not JSON numbers.
+For integer columns, they are inclusive integral numeric bounds. `uniform`
 and `general` choose an integer uniformly from that range; the other
 distributions map `x` to an integer offset with `floor(x * count)`, capped at
 `count - 1`, where `count = max - min + 1`. For float columns, the mapped value
 `min + x * (max - min)` is rounded to a representable float and kept within
 the configured bounds. Dates use the integer sampling rule with inclusive
-`min` and `max` specified as integral epoch days within the supported date
-range; dates do not use `numberOfUniqueValues`.
+`min` and `max` specified as ISO-8601 dates (for example, `"1995-01-01"`).
+Dates do not use `numberOfUniqueValues`.
 
 String columns do not accept `min` or `max` and require a positive
 `numberOfUniqueValues` when generation starts. The generator creates that many
