@@ -189,15 +189,23 @@ public class DatasetGenerator {
                 }
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(),
                     foreignKey.unique() ? ColumnKind.UNIQUE_FOREIGN_KEY : ColumnKind.FOREIGN_KEY,
-                    referenced.getTable().getName(), referencedRows, null, null, null,
+                    referenced.getTable().getName(), referencedRows, null, null, null, null,
                     selfReference, foreignKey.allowSelfLinks()));
             } else if (column.isPartOfKey()) {
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.OWN_ID, null, 0,
-                    null, null, null, false, false));
+                    null, null, null, null, false, false));
             } else {
+                boolean distributedString = column.getDatatype() == ColumnDatatype.STRING
+                    && column.getFunctionDistribution() != null;
+                List<String> stringValues = distributedString
+                    ? new DataProvider(batchSeed(table.getName(), 0) ^ (column.getName().hashCode() * 0x94D049BB133111EBL))
+                        .generateDistinctStrings(column.getName(), column.getRegexPattern(), column.getNumberOfUniqueValues())
+                    : null;
+                NumericDistribution distribution = distributedString
+                    ? NumericDistribution.forIndices(column.getFunctionDistribution(), stringValues.size())
+                    : NumericDistribution.from(column.getFunctionDistribution());
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.VALUE, null, 0,
-                    column.getRegexPattern(), NumericDistribution.from(column.getFunctionDistribution()),
-                    valueDistribution, false, false));
+                    column.getRegexPattern(), distribution, valueDistribution, stringValues, false, false));
             }
         }
         return specs;
@@ -262,7 +270,7 @@ public class DatasetGenerator {
     private record ColumnSpec(String name, ColumnDatatype datatype, ColumnKind kind,
                               String referencedTable, long referencedRows, String regexPattern,
                               NumericDistribution distribution, ColumnValueDistribution valueDistribution,
-                              boolean selfReference, boolean allowSelfLinks) {
+                              List<String> stringValues, boolean selfReference, boolean allowSelfLinks) {
     }
 
     /**
@@ -289,6 +297,8 @@ public class DatasetGenerator {
                         case UNIQUE_FOREIGN_KEY -> uniqueForeignKeyValue(column, rowNumber, idGenerator);
                         case VALUE -> column.valueDistribution() != null
                             ? dataProvider.generateDistributedValue(column.valueDistribution())
+                            : column.stringValues() != null
+                            ? dataProvider.generateDistributedString(column.stringValues(), column.distribution())
                             : generateValue(dataProvider, column.datatype(), column.regexPattern(),
                                 column.distribution());
                     });
@@ -385,7 +395,9 @@ public class DatasetGenerator {
                 : dataProvider.generateStringType(regexPattern);
             case BOOLEAN -> dataProvider.generateBooleanType();
             case INTEGER, FLOAT -> dataProvider.generateNumeric(datatype, distribution);
-            case DATE -> dataProvider.generateDateType();
+            case DATE -> distribution == null
+                ? dataProvider.generateDateType()
+                : dataProvider.generateNumeric(datatype, distribution);
         };
     }
 }

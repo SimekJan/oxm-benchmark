@@ -4,6 +4,7 @@ import cz.cuni.mff.simekjan.model.ColumnDatatype;
 import cz.cuni.mff.simekjan.model.RelationshipInfo;
 import cz.cuni.mff.simekjan.model.RelationshipType;
 
+import java.time.LocalDate;
 import java.util.UUID;
 
 /**
@@ -39,7 +40,7 @@ public final class ColumnConfigurationValidator {
         if (distribution == null) {
             return;
         }
-        if (type != ColumnDatatype.INTEGER && type != ColumnDatatype.FLOAT) {
+        if (type == ColumnDatatype.BOOLEAN) {
             throw new ColumnConfigurationException("Function distribution is not implemented for datatype " + type);
         }
         if (column.isPartOfKey() || foreignKey) {
@@ -48,6 +49,12 @@ public final class ColumnConfigurationValidator {
         }
         Double min = distribution.getMin();
         Double max = distribution.getMax();
+        if (type == ColumnDatatype.STRING) {
+            if (distribution.getDistribution() == null || min != null || max != null) {
+                throw new ColumnConfigurationException("String function distribution requires a name and does not support min or max");
+            }
+            return;
+        }
         validateMinMax(min, max, type, distribution);
     }
 
@@ -64,6 +71,11 @@ public final class ColumnConfigurationValidator {
         validateRegexDatatype(column);
         ColumnValueDistribution valueDistribution = ColumnValueDistribution.from(column);
         validateFunctionDistribution(column, foreignKey);
+        if (column.getDatatype() == ColumnDatatype.STRING && column.getFunctionDistribution() != null
+            && column.getNumberOfUniqueValues() <= 0) {
+            throw new ColumnConfigurationException("String function distribution requires a positive numberOfUniqueValues for column "
+                + column.getName());
+        }
         return valueDistribution;
     }
 
@@ -97,6 +109,11 @@ public final class ColumnConfigurationValidator {
         if (type == ColumnDatatype.INTEGER
             && (min < Integer.MIN_VALUE || max > Integer.MAX_VALUE || min != Math.rint(min) || max != Math.rint(max))) {
             throw new ColumnConfigurationException("Integer distribution bounds must be integral and within the integer range");
+        }
+        if (type == ColumnDatatype.DATE
+            && (min < LocalDate.MIN.toEpochDay() || max > LocalDate.MAX.toEpochDay()
+                || min != Math.rint(min) || max != Math.rint(max))) {
+            throw new ColumnConfigurationException("Date distribution bounds must be integral epoch days within the supported date range");
         }
         if (type == ColumnDatatype.FLOAT) {
             if (min < -Float.MAX_VALUE || max > Float.MAX_VALUE) {

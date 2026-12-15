@@ -5,11 +5,11 @@ import cz.cuni.mff.simekjan.model.ColumnDatatype;
 import cz.cuni.mff.simekjan.model.ColumnFunctionDistribution.StartEnum;
 import cz.cuni.mff.simekjan.model.FunctionDistribution;
 
+import java.time.LocalDate;
 import java.util.SplittableRandom;
 
 /**
- * Represents a numeric distribution for generating random values based on a specified function distribution,
- * minimum and maximum values, and a starting point.
+ * Represents a function distribution over numeric values, epoch days, or discrete indices.
  *
  * @param distribution the function distribution to use for generating values
  * @param min          the minimum value of the distribution
@@ -28,6 +28,10 @@ record NumericDistribution(FunctionDistribution distribution, double min, double
             : new NumericDistribution(value.getDistribution(), value.getMin(), value.getMax(), value.getStart());
     }
 
+    static NumericDistribution forIndices(ColumnDistribution value, int count) {
+        return new NumericDistribution(value.getDistribution(), 0, count - 1, value.getStart());
+    }
+
     static NumericDistribution defaultFor(ColumnDatatype datatype) {
         return switch (datatype) {
             case INTEGER -> DEFAULT_INTEGER;
@@ -44,13 +48,11 @@ record NumericDistribution(FunctionDistribution distribution, double min, double
      * @return a randomly generated value based on the distribution and datatype
      */
     Object generate(SplittableRandom random, ColumnDatatype datatype) {
-        if (datatype == ColumnDatatype.INTEGER) {
+        if (datatype == ColumnDatatype.INTEGER || datatype == ColumnDatatype.DATE) {
             long first = (long) min;
             long count = (long) max - first + 1;
-            long offset = distribution == FunctionDistribution.UNIFORM || distribution == FunctionDistribution.GENERAL
-                ? random.nextLong(count)
-                : Math.min(count - 1, (long) (sample(random) * count));
-            return (int) (first + offset);
+            long result = first + sampleOffset(random, count);
+            return datatype == ColumnDatatype.DATE ? LocalDate.ofEpochDay(result) : (int) result;
         }
 
         if (datatype != ColumnDatatype.FLOAT) {
@@ -65,6 +67,12 @@ record NumericDistribution(FunctionDistribution distribution, double min, double
         }
         float result = (float) (min + sample(random) * (max - min));
         return Math.clamp(result, first, last);
+    }
+
+    long sampleOffset(SplittableRandom random, long count) {
+        return distribution == FunctionDistribution.UNIFORM || distribution == FunctionDistribution.GENERAL
+            ? random.nextLong(count)
+            : Math.min(count - 1, (long) (sample(random) * count));
     }
 
     /**

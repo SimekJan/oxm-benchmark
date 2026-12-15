@@ -55,8 +55,8 @@ generation, or for relationships.
 
 A function distribution defines a fixed sampling formula; it does not accept a
 custom curve or parameters beyond `min`, `max`, and `start`. The formulas first
-produce a normalized sample `x` in `[0, 1]`, then map it to the configured value
-range as `min + x * (max - min)`. In the formulas below, each `U`, `U1`, and
+produce a normalized sample `x` in `[0, 1]`, then map it to a value or discrete
+index. In the formulas below, each `U`, `U1`, and
 `U2` is an independent random value uniformly sampled from `[0, 1)`.
 
 | Distribution | Normalized sample `x` |
@@ -77,7 +77,20 @@ For integer columns, `min` and `max` are inclusive integral bounds. `uniform`
 and `general` choose an integer uniformly from that range; the other
 distributions map `x` to an integer offset with `floor(x * count)`, capped at
 `count - 1`, where `count = max - min + 1`. For float columns, the mapped value
-is rounded to a representable float and kept within the configured bounds.
+`min + x * (max - min)` is rounded to a representable float and kept within
+the configured bounds. Dates use the integer sampling rule with inclusive
+`min` and `max` specified as integral epoch days within the supported date
+range; dates do not use `numberOfUniqueValues`.
+
+String columns do not accept `min` or `max` and require a positive
+`numberOfUniqueValues` when generation starts. The generator creates that many
+distinct strings, using the configured regex or the default string generator,
+then shuffles the pool and applies the integer sampling rule to its indices.
+`start` selects the corresponding end of the shuffled pool for asymmetric
+functions. The pool is shared across batches; its size is not a guarantee that
+every value will appear in the generated rows. Generation fails if it cannot
+build the pool.
+
 For example, `docs/example/northwind-schema.json` configures the `unit_price`
 column with a normal distribution between 5 and 100.
 
