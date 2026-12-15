@@ -21,10 +21,10 @@ public class ColumnDistribution {
     private FunctionDistribution distribution;
 
     @Column(name = "function_min")
-    private Double min;
+    private String min;
 
     @Column(name = "function_max")
-    private Double max;
+    private String max;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "function_start")

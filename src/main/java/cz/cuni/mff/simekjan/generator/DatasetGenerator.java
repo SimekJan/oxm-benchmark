@@ -203,7 +203,7 @@ public class DatasetGenerator {
                     : null;
                 NumericDistribution distribution = distributedString
                     ? NumericDistribution.forIndices(column.getFunctionDistribution(), stringValues.size())
-                    : NumericDistribution.from(column.getFunctionDistribution());
+                    : NumericDistribution.from(column.getFunctionDistribution(), column.getDatatype());
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.VALUE, null, 0,
                     column.getRegexPattern(), distribution, valueDistribution, stringValues, false, false));
             }
