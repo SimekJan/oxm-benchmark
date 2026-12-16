@@ -6,7 +6,10 @@ import cz.cuni.mff.simekjan.application.query.QueryService;
 import cz.cuni.mff.simekjan.application.query.QueryService.QuerySetCreationNotImplementedException;
 import cz.cuni.mff.simekjan.model.*;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -112,8 +115,11 @@ public class DatasetController implements DatasetApi {
             return ResponseEntity.notFound().build();
         } catch (QuerySetCreationNotImplementedException exception) {
             return ResponseEntity.status(501).build();
-        } catch (IllegalArgumentException exception) {
-            return ResponseEntity.badRequest().build();
         }
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ProblemDetail handleQuerySetValidation(IllegalArgumentException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
     }
 }

@@ -122,7 +122,11 @@ paths:
         '202':
           $ref: "#/components/responses/SimpleIdResponse"
         '400':
-          description: Bad request.
+          description: Query set is invalid.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetail"
         '404':
           description: Dataset not found.
         '501':
@@ -520,6 +524,26 @@ paths:
 
 components:
   schemas:
+    ProblemDetail:
+      description: Problem information returned when query-set validation fails.
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+          example: 400
+        detail:
+          type: string
+          description: The validation or SQL analysis error that caused the request to fail.
+        instance:
+          type: string
+          format: uri-reference
+
 
     UpdateTableSizeCommand:
       description: Command for updating number of entities in given table.

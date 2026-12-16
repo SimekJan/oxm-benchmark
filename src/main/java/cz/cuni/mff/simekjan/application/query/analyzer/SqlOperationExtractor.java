@@ -6,8 +6,11 @@ import cz.cuni.mff.simekjan.application.operation.OperationChildSlot;
 import cz.cuni.mff.simekjan.application.operation.OperationEntity;
 import cz.cuni.mff.simekjan.application.operation.OperationService;
 import cz.cuni.mff.simekjan.application.query.QueryEntity;
+import cz.cuni.mff.simekjan.application.relationship.RelationshipEntity;
 import cz.cuni.mff.simekjan.application.table.TableEntity;
+import cz.cuni.mff.simekjan.model.RelationshipType;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import net.sf.jsqlparser.JSQLParserException;
 import net.sf.jsqlparser.expression.BooleanValue;
 import net.sf.jsqlparser.expression.DateValue;
@@ -34,69 +37,195 @@ import net.sf.jsqlparser.statement.Statement;
 import net.sf.jsqlparser.statement.select.FromItem;
 import net.sf.jsqlparser.statement.select.Join;
 import net.sf.jsqlparser.statement.select.OrderByElement;
+import net.sf.jsqlparser.statement.select.ParenthesedSelect;
 import net.sf.jsqlparser.statement.select.PlainSelect;
+import net.sf.jsqlparser.statement.select.SetOperationList;
 import net.sf.jsqlparser.statement.select.Select;
 import net.sf.jsqlparser.statement.select.SelectItem;
+import net.sf.jsqlparser.statement.select.WithItem;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Converts SQL query structure into query operation metadata.
  */
+@Slf4j
 @RequiredArgsConstructor
 final class SqlOperationExtractor {
 
     private final OperationService operationService;
 
     /**
-     * Parses one SELECT statement and adds its extracted operation tree to the query.
+     * Parses SELECT statements and adds their extracted operations to the query.
      *
      * @param dataset     schema used to resolve SQL tables and columns
      * @param queryEntity query that will own the extracted operations
-     * @param sql         SQL text containing exactly one statement
+     * @param sql         SQL text containing one or more SELECT statements
      */
     void extract(DatasetEntity dataset, QueryEntity queryEntity, String sql) {
         if (dataset == null || queryEntity == null || sql == null || sql.isBlank()) {
             throw new IllegalArgumentException("Dataset, query entity, and SQL text are required for SQL analysis");
         }
 
-        Statement statement;
+        List<Statement> statements;
         try {
-            var statements = CCJSqlParserUtil.parseStatements(sql);
-            if (statements.size() != 1) {
-                throw new IllegalArgumentException("A SQL query must contain exactly one statement");
-            }
-            statement = statements.getFirst();
+            statements = CCJSqlParserUtil.parseStatements(sql);
         } catch (JSQLParserException exception) {
             throw new IllegalArgumentException("Invalid SQL query", exception);
         }
 
-        if (!(statement instanceof Select select)) {
-            throw new IllegalArgumentException("Only a single SELECT statement can be analyzed");
-        }
-        PlainSelect plainSelect = select.getPlainSelect();
-        if (plainSelect == null) {
-            throw new IllegalArgumentException("Only a single SELECT statement can be analyzed");
-        }
-        validateSupportedSelect(select, plainSelect);
-
-        ColumnResolver columnResolver = new ColumnResolver(dataset);
-        columnResolver.register(requireTable(plainSelect.getFromItem(), "FROM"));
         List<OperationEntity> operations = new ArrayList<>();
+        Set<String> unsupportedFeatures = new LinkedHashSet<>();
+        if (statements.isEmpty()) {
+            throw new IllegalArgumentException("At least one SELECT statement is required");
+        }
+        if (statements.size() > 1) {
+            unsupportedFeatures.add("multiple statements");
+        }
+        for (Statement statement : statements) {
+            if (!(statement instanceof Select select)) {
+                throw new IllegalArgumentException("Only SELECT statements can be analyzed");
+            }
+            extractSelect(select, dataset, queryEntity, Set.of(), operations, unsupportedFeatures);
+        }
 
-        for (Join join : nullToEmpty(plainSelect.getJoins())) {
-            if (!join.isInnerJoin() || join.isOuter() || join.isStraight() || join.isSemi()
-                || join.isApply() || join.isAsOf() || join.isLeft() || join.isRight() || join.isFull()
+        combineAtRoot(queryEntity, operations);
+        if (!unsupportedFeatures.isEmpty()) {
+            log.warn(
+                "SQL query '{}' has partially extracted operation metadata; unsupported features: {}",
+                queryEntity.getName(),
+                String.join(", ", unsupportedFeatures)
+            );
+        }
+    }
+
+    /**
+     * Walks CTEs, set-operation branches, and parenthesized SELECTs until reaching
+     * the table-backed SELECT clauses that can be mapped to existing operations.
+     *
+     * @param select              parsed SELECT statement
+     * @param dataset             schema used to resolve SQL tables and columns
+     * @param queryEntity         query that will own the extracted operations
+     * @param inheritedCtes       CTE names visible from the enclosing SELECT
+     * @param operations          operations collected from this SELECT
+     * @param unsupportedFeatures features that could not be represented
+     */
+    private void extractSelect(
+        Select select,
+        DatasetEntity dataset,
+        QueryEntity queryEntity,
+        Set<String> inheritedCtes,
+        List<OperationEntity> operations,
+        Set<String> unsupportedFeatures
+    ) {
+        Set<String> cteNames = new HashSet<>(inheritedCtes);
+        for (WithItem<?> withItem : nullToEmpty(select.getWithItemsList())) {
+            if (withItem.getAliasName() != null) {
+                cteNames.add(ColumnResolver.normalizeSqlIdentifier(withItem.getAliasName()));
+                unsupportedFeatures.add(withItem.isRecursive()
+                    ? "recursive CTE " + withItem.getAliasName()
+                    : "CTE " + withItem.getAliasName());
+            }
+        }
+        for (WithItem<?> withItem : nullToEmpty(select.getWithItemsList())) {
+            if (withItem.getSelect() != null) {
+                extractSelect(
+                    withItem.getSelect(), dataset, queryEntity, cteNames, operations, unsupportedFeatures
+                );
+            }
+        }
+
+        if (select.getLimit() != null || select.getOffset() != null || select.getFetch() != null) {
+            unsupportedFeatures.add("row limits or offsets");
+        }
+        if (select instanceof ParenthesedSelect parenthesedSelect) {
+            extractSelect(
+                parenthesedSelect.getSelect(), dataset, queryEntity, cteNames, operations, unsupportedFeatures
+            );
+            return;
+        }
+        if (select instanceof SetOperationList setOperationList) {
+            if (setOperationList.getOperations() != null) {
+                setOperationList.getOperations().forEach(
+                    operation -> unsupportedFeatures.add("set operation " + operation)
+                );
+            }
+            for (Select branch : setOperationList.getSelects()) {
+                extractSelect(branch, dataset, queryEntity, cteNames, operations, unsupportedFeatures);
+            }
+            for (OrderByElement orderByElement : nullToEmpty(setOperationList.getOrderByElements())) {
+                if (orderByElement.getExpression() instanceof Column) {
+                    unsupportedFeatures.add("ORDER BY on set-operation result");
+                } else {
+                    unsupportedFeatures.add("non-column ORDER BY expression");
+                }
+            }
+            return;
+        }
+        if (!(select instanceof PlainSelect plainSelect)) {
+            throw new IllegalArgumentException("Only SELECT statements can be analyzed");
+        }
+
+        extractPlainSelect(plainSelect, dataset, queryEntity, cteNames, operations, unsupportedFeatures);
+    }
+
+    /**
+     * Extracts representable operations from a table-backed SELECT.
+     *
+     * @param plainSelect         parsed SELECT clauses
+     * @param dataset             schema used to resolve SQL tables and columns
+     * @param queryEntity         query that will own the extracted operations
+     * @param cteNames            CTE names visible from this SELECT
+     * @param operations          operations collected from this SELECT
+     * @param unsupportedFeatures features that could not be represented
+     */
+    private void extractPlainSelect(
+        PlainSelect plainSelect,
+        DatasetEntity dataset,
+        QueryEntity queryEntity,
+        Set<String> cteNames,
+        List<OperationEntity> operations,
+        Set<String> unsupportedFeatures
+    ) {
+        Table fromTable = requireTable(plainSelect.getFromItem(), "FROM");
+        boolean fromCte = isCte(fromTable, cteNames);
+        ColumnResolver columnResolver = new ColumnResolver(dataset);
+        if (!fromCte) {
+            columnResolver.register(fromTable);
+        }
+
+        List<Join> joins = nullToEmpty(plainSelect.getJoins());
+        for (Join join : joins) {
+            if (!(join.isInnerJoin() || join.isLeft()) || join.isOuter() || join.isStraight()
+                || join.isSemi() || join.isApply() || join.isAsOf() || join.isRight() || join.isFull()
                 || join.isCross() || join.isNatural() || join.isSimple()) {
-                throw new IllegalArgumentException("Only inner equi-joins are supported");
+                throw new IllegalArgumentException("Only inner and left equi-joins are supported");
             }
             Table joinedTable = requireTable(join.getFromItem(), "JOIN");
-            columnResolver.register(joinedTable);
+            if (!isCte(joinedTable, cteNames)) {
+                columnResolver.register(joinedTable);
+            }
+        }
+
+        // The operation model has no CTE or derived-table node. Still validate
+        // physical JOIN tables above, but do not treat CTE aliases as dataset tables.
+        if (fromCte) {
+            unsupportedFeatures.add("SELECT from CTE result " + fromTable.getName());
+            return;
+        }
+
+        for (Join join : joins) {
+            if (isCte((Table) join.getFromItem(), cteNames)) {
+                continue;
+            }
             Collection<Expression> onExpressions = join.getOnExpressions();
             if (onExpressions == null || onExpressions.isEmpty()) {
                 throw new IllegalArgumentException("JOIN requires an equality condition between columns");
@@ -109,47 +238,73 @@ final class SqlOperationExtractor {
         for (SelectItem<?> selectItem : plainSelect.getSelectItems()) {
             Expression expression = selectItem.getExpression();
             if (expression instanceof Function function) {
-                operations.add(extractAggregate(function, queryEntity, columnResolver));
+                OperationEntity aggregate = extractAggregate(function, queryEntity, columnResolver);
+                if (aggregate != null) {
+                    operations.add(aggregate);
+                } else {
+                    unsupportedFeatures.add("SELECT function " + function.getName());
+                }
             } else if (expression instanceof Column column) {
                 columnResolver.resolve(column);
             } else if (expression instanceof net.sf.jsqlparser.statement.select.AllTableColumns allTableColumns) {
                 columnResolver.resolveTable(allTableColumns.getTable().getName());
-            } else if (!(expression instanceof net.sf.jsqlparser.statement.select.AllColumns) && !isLiteral(expression)) {
-                throw unsupported("SELECT expression", expression);
+            } else if (!(expression instanceof net.sf.jsqlparser.statement.select.AllColumns)
+                && !isLiteral(expression)) {
+                unsupportedFeatures.add("SELECT expression " + expression.getClass().getSimpleName());
             }
         }
 
         if (plainSelect.getWhere() != null) {
-            operations.add(extractPredicate(plainSelect.getWhere(), queryEntity, columnResolver));
-        }
-
-        for (OrderByElement orderByElement : nullToEmpty(select.getOrderByElements())) {
-            if (!(orderByElement.getExpression() instanceof Column column)) {
-                throw unsupported("ORDER BY expression", orderByElement.getExpression());
+            if (isRepresentablePredicate(plainSelect.getWhere())) {
+                operations.add(extractPredicate(plainSelect.getWhere(), queryEntity, columnResolver));
+            } else {
+                unsupportedFeatures.add("WHERE predicate " + plainSelect.getWhere().getClass().getSimpleName());
             }
-            OperationEntity sort = createOperation(queryEntity, "SORT");
-            sort.setColumn(columnResolver.resolve(column));
-            operations.add(sort);
         }
 
-        combineAtRoot(queryEntity, operations);
+        if (plainSelect.getDistinct() != null) {
+            unsupportedFeatures.add("DISTINCT");
+        }
+        if (plainSelect.getHaving() != null) {
+            unsupportedFeatures.add("HAVING");
+        }
+        if (plainSelect.getQualify() != null) {
+            unsupportedFeatures.add("QUALIFY");
+        }
+        if (plainSelect.getGroupBy() != null) {
+            unsupportedFeatures.add("GROUP BY");
+        }
+
+        if (plainSelect.getGroupBy() != null
+            && plainSelect.getGroupBy().getGroupByExpressionList() != null) {
+            for (Expression groupByExpression : plainSelect.getGroupBy().getGroupByExpressionList()) {
+                if (groupByExpression instanceof Column column) {
+                    columnResolver.resolve(column);
+                } else {
+                    unsupportedFeatures.add("non-column GROUP BY expression");
+                }
+            }
+        }
+
+        for (OrderByElement orderByElement : nullToEmpty(plainSelect.getOrderByElements())) {
+            if (orderByElement.getExpression() instanceof Column column) {
+                OperationEntity sort = createOperation(queryEntity, "SORT");
+                sort.setColumn(columnResolver.resolve(column));
+                operations.add(sort);
+            } else {
+                unsupportedFeatures.add("non-column ORDER BY expression");
+            }
+        }
     }
 
     /**
-     * Rejects SELECT clauses that cannot currently be represented as operations.
+     * Checks whether a table reference names a visible CTE rather than a dataset table.
      *
-     * @param select      parsed SELECT statement
-     * @param plainSelect SELECT body containing its clauses
+     * @param table    parsed table reference
+     * @param cteNames normalized CTE names in scope
      */
-    private void validateSupportedSelect(Select select, PlainSelect plainSelect) {
-        if (select.getWithItemsList() != null && !select.getWithItemsList().isEmpty()) {
-            throw new IllegalArgumentException("WITH queries are not supported");
-        }
-        if (plainSelect.getDistinct() != null || plainSelect.getGroupBy() != null
-            || plainSelect.getHaving() != null || plainSelect.getQualify() != null
-            || select.getLimit() != null || select.getOffset() != null || select.getFetch() != null) {
-            throw new IllegalArgumentException("DISTINCT, grouping, HAVING, and row limits are not supported");
-        }
+    private boolean isCte(Table table, Set<String> cteNames) {
+        return cteNames.contains(ColumnResolver.normalizeSqlIdentifier(table.getName()));
     }
 
     /**
@@ -186,7 +341,7 @@ final class SqlOperationExtractor {
     }
 
     /**
-     * Converts a supported aggregate function into a column operation.
+     * Converts an aggregate function to a supported operation when it has a schema-supported shape.
      *
      * @param function       parsed SQL function
      * @param queryEntity    query that will own the operation
@@ -201,19 +356,56 @@ final class SqlOperationExtractor {
         String operationType = switch (functionName) {
             case "COUNT" -> "COUNT";
             case "MIN", "MAX" -> "EXTREME";
-            default -> throw new IllegalArgumentException("Unsupported SQL aggregate: " + function.getName());
+            default -> null;
         };
-        if (function.isDistinct() || function.isAllColumns() || function.getParameters() == null
+        if (operationType == null || function.isDistinct()) {
+            return null;
+        }
+        if (function.isAllColumns() || function.getParameters() == null
             || function.getParameters().size() != 1
             || !(function.getParameters().getFirst() instanceof Column column)) {
-            throw new IllegalArgumentException(
-                function.getName() + " must contain exactly one non-distinct column argument"
-            );
+            return null;
         }
-
+        ColumnEntity resolvedColumn = columnResolver.resolve(column);
         OperationEntity operation = createOperation(queryEntity, operationType);
-        operation.setColumn(columnResolver.resolve(column));
+        operation.setColumn(resolvedColumn);
         return operation;
+    }
+
+    /**
+     * Checks whether a predicate can be represented without losing its boolean structure.
+     *
+     * @param expression parsed WHERE expression
+     */
+    private boolean isRepresentablePredicate(Expression expression) {
+        if (expression instanceof ParenthesedExpressionList<?> expressionList && expressionList.size() == 1) {
+            return isRepresentablePredicate(expressionList.getFirst());
+        }
+        if (expression instanceof AndExpression andExpression) {
+            return isRepresentablePredicate(andExpression.getLeftExpression())
+                && isRepresentablePredicate(andExpression.getRightExpression());
+        }
+        if (expression instanceof OrExpression orExpression) {
+            return isRepresentablePredicate(orExpression.getLeftExpression())
+                && isRepresentablePredicate(orExpression.getRightExpression());
+        }
+        if (expression instanceof NotExpression notExpression) {
+            return isRepresentablePredicate(notExpression.getExpression());
+        }
+        if (expression instanceof Between between) {
+            return !between.isNot()
+                && between.getLeftExpression() instanceof Column
+                && isLiteral(between.getBetweenExpressionStart())
+                && isLiteral(between.getBetweenExpressionEnd());
+        }
+        if (expression instanceof EqualsTo || expression instanceof GreaterThan || expression instanceof MinorThan) {
+            net.sf.jsqlparser.expression.BinaryExpression comparison = (net.sf.jsqlparser.expression.BinaryExpression) expression;
+            return (comparison.getLeftExpression() instanceof Column
+                && isLiteral(comparison.getRightExpression()))
+                || (comparison.getRightExpression() instanceof Column
+                && isLiteral(comparison.getLeftExpression()));
+        }
+        return false;
     }
 
     /**
@@ -414,7 +606,8 @@ final class SqlOperationExtractor {
         return expression instanceof StringValue || expression instanceof LongValue
             || expression instanceof DoubleValue || expression instanceof DateValue
             || expression instanceof TimeValue || expression instanceof TimestampValue
-            || expression instanceof BooleanValue || expression instanceof SignedExpression;
+            || expression instanceof BooleanValue
+            || expression instanceof SignedExpression signedExpression && isLiteral(signedExpression.getExpression());
     }
 
     /**
@@ -433,7 +626,7 @@ final class SqlOperationExtractor {
     private static final class ColumnResolver {
 
         private final DatasetEntity dataset;
-        private final Map<String, TableEntity> tablesByQualifier = new LinkedHashMap<>();
+        private final Map<String, ResolvedTable> tablesByQualifier = new LinkedHashMap<>();
 
         /**
          * Adds a FROM/JOIN table and its SQL name or alias to the lookup map.
@@ -444,14 +637,41 @@ final class SqlOperationExtractor {
             List<TableEntity> matches = dataset.getTables().stream()
                 .filter(candidate -> matchesIdentifier(candidate.getName(), sqlTable.getName()))
                 .toList();
-            if (matches.size() != 1) {
-                throw new IllegalArgumentException(
-                    matches.isEmpty()
-                        ? "Unknown table in SQL query: " + sqlTable.getName()
-                        : "Ambiguous table in SQL query: " + sqlTable.getName()
-                );
+            if (matches.size() == 1) {
+                TableEntity table = matches.getFirst();
+                Map<String, ColumnEntity> columns = new LinkedHashMap<>();
+                table.getColumns().forEach(column -> columns.put(column.getName(), column));
+                registerQualifier(sqlTable, table.getName(), columns);
+                return;
             }
-            TableEntity table = matches.getFirst();
+
+            List<RelationshipEntity> relationships = dataset.getRelationships().stream()
+                .filter(relationship -> relationship.getRelationshipType() == RelationshipType.MANY_TO_MANY)
+                .filter(relationship -> matchesIdentifier(relationship.getName(), sqlTable.getName()))
+                .toList();
+            if (matches.isEmpty() && relationships.size() == 1) {
+                RelationshipEntity relationship = relationships.getFirst();
+                Map<String, ColumnEntity> columns = new LinkedHashMap<>();
+                ColumnEntity sourceColumn = relationship.getSourceColumn();
+                ColumnEntity targetColumn = relationship.getTargetColumn();
+                columns.put(
+                    sourceColumn.getTable().getName() + "_from_" + sourceColumn.getName(),
+                    sourceColumn
+                );
+                columns.put(
+                    targetColumn.getTable().getName() + "_to_" + targetColumn.getName(),
+                    targetColumn
+                );
+                registerQualifier(sqlTable, relationship.getName(), columns);
+                return;
+            }
+            if (matches.isEmpty() && relationships.isEmpty()) {
+                throw new IllegalArgumentException("Unknown table in SQL query: " + sqlTable.getName());
+            }
+            throw new IllegalArgumentException("Ambiguous table in SQL query: " + sqlTable.getName());
+        }
+
+        private void registerQualifier(Table sqlTable, String tableName, Map<String, ColumnEntity> columns) {
             String qualifier = sqlTable.getAlias() == null
                 ? sqlTable.getName()
                 : sqlTable.getAlias().getName();
@@ -459,7 +679,7 @@ final class SqlOperationExtractor {
             if (tablesByQualifier.containsKey(qualifierName)) {
                 throw new IllegalArgumentException("Duplicate table alias in SQL query: " + qualifier);
             }
-            tablesByQualifier.put(qualifierName, table);
+            tablesByQualifier.put(qualifierName, new ResolvedTable(tableName, columns));
         }
 
         /**
@@ -470,13 +690,14 @@ final class SqlOperationExtractor {
         private ColumnEntity resolve(Column sqlColumn) {
             String qualifier = sqlColumn.getTable() == null ? null : sqlColumn.getTable().getName();
             if (qualifier != null && !qualifier.isBlank()) {
-                TableEntity table = resolveTable(qualifier);
+                ResolvedTable table = resolveTable(qualifier);
                 return findColumn(table, sqlColumn.getColumnName());
             }
 
             List<ColumnEntity> matches = tablesByQualifier.values().stream()
-                .flatMap(table -> table.getColumns().stream())
-                .filter(column -> matchesIdentifier(column.getName(), sqlColumn.getColumnName()))
+                .flatMap(table -> table.columns().entrySet().stream())
+                .filter(entry -> matchesIdentifier(entry.getKey(), sqlColumn.getColumnName()))
+                .map(Map.Entry::getValue)
                 .toList();
             if (matches.size() != 1) {
                 throw new IllegalArgumentException(
@@ -492,8 +713,8 @@ final class SqlOperationExtractor {
          *
          * @param sqlQualifier table name or alias from the query
          */
-        private TableEntity resolveTable(String sqlQualifier) {
-            TableEntity table = tablesByQualifier.get(normalizeSqlIdentifier(sqlQualifier));
+        private ResolvedTable resolveTable(String sqlQualifier) {
+            ResolvedTable table = tablesByQualifier.get(normalizeSqlIdentifier(sqlQualifier));
             if (table == null) {
                 throw new IllegalArgumentException("Unknown table or alias: " + sqlQualifier);
             }
@@ -506,15 +727,16 @@ final class SqlOperationExtractor {
          * @param table      dataset table to search
          * @param columnName SQL column identifier
          */
-        private ColumnEntity findColumn(TableEntity table, String columnName) {
-            List<ColumnEntity> matches = table.getColumns().stream()
-                .filter(column -> matchesIdentifier(column.getName(), columnName))
+        private ColumnEntity findColumn(ResolvedTable table, String columnName) {
+            List<ColumnEntity> matches = table.columns().entrySet().stream()
+                .filter(entry -> matchesIdentifier(entry.getKey(), columnName))
+                .map(Map.Entry::getValue)
                 .toList();
             if (matches.size() != 1) {
                 throw new IllegalArgumentException(
                     matches.isEmpty()
-                        ? "Unknown column " + columnName + " in table " + table.getName()
-                        : "Ambiguous column " + columnName + " in table " + table.getName()
+                        ? "Unknown column " + columnName + " in table " + table.name()
+                        : "Ambiguous column " + columnName + " in table " + table.name()
                 );
             }
             return matches.getFirst();
@@ -540,6 +762,9 @@ final class SqlOperationExtractor {
                 return identifier.substring(1, identifier.length() - 1).replace("\"\"", "\"");
             }
             return identifier.toLowerCase(Locale.ROOT);
+        }
+
+        private record ResolvedTable(String name, Map<String, ColumnEntity> columns) {
         }
 
         /**
