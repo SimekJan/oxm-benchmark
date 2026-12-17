@@ -17,6 +17,7 @@ The project consists of two parts:
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) - describes top level architecture of the whole benchmark project and its components.
 - [docs/FLOW.md](docs/FLOW.md) - also describes the whole benchmark but fucuses more on data used in each step and their flow through the benchmark.
 - [docs/GENERATOR.md](docs/GENERATOR.md) - focuses more in detail in how the generator is implemented and how it works.
+- [docs/COLUMN_VALUE_GENERATION.md](docs/COLUMN_VALUE_GENERATION.md) - lists the `ColumnEntity` properties related to column values and generation.
 - [docs/IMPORTING_DATASETS.md](docs/IMPORTING_DATASETS.md) - describes the process of how to import the generated datasets into the DBs.  
 - [docs/RUNNER_ARCHITECTURE.md](docs/RUNNER_ARCHITECTURE.md) - describes the architecture of the runner and how it works.
 

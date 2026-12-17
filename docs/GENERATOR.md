@@ -30,6 +30,9 @@ to generate relationships data.
 
 ## Value distributions
 
+For the complete list of column properties, see
+[Column values and generation options](COLUMN_VALUE_GENERATION.md).
+
 ### Explicit value distribution
 
 `valueDistribution` is an array of `{ "value": "...", "count": n }` pairs
