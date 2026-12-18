@@ -171,3 +171,12 @@ flowchart TD
     class WRITE exporter
     class CONFIG,RANGES,GET_ID,PERMUTE idhelper
 ```
+
+- Note for future **unique values** expansion: A similar strategy to the one used in IdGenerator could be used to generate unique column values.
+  - Each worker could be assigned a disjoint range of values for each column that requires uniqueness. This range would then go through an injective mapping function that produces a value for that column's data type.
+  - Uniqueness inside each worker's range could be guaranteed by the injection, while uniqueness across workers would be guaranteed by the disjoint ranges.
+  - An additional check may be needed to ensure that a given number of rows can be accommodated within the assigned range for each column, especially for columns with a limited set of unique values (e.g., string values with a specified regex).
+  
+- Note for future **valueDistribution** with exact counts expansion:
+  - An exact count can be split among workers by assigning each worker a disjoint range of rows and calculating (probably via random selection) how many of each value should be generated in that range based on the total counts. Each worker would then generate the specified number of each value within its assigned range, ensuring that the overall distribution matches the specified counts across all workers.
+  - If a combined strategy (e.g., with `functionDistribution`) is used, workers would generate a random position for each value to be placed instead of the `functionDistribution` value. The function distribution would then be kept, because only random values would be replaced.
