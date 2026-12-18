@@ -1,8 +1,72 @@
-# Benchmark tutorial - Northwind
+# Northwind benchmark tutorial
 
 This tutorial demonstrates how to run the whole process of generating a dataset, importing it into a PostgreSQL database, and running provided queries on it through Hibernate ORM. We include only fully supported features of the benchmark in time of preparing this tutorial.
 
 Some Markdown viewers can run the commands in this tutorial directly from the editor. You can also run them in a terminal. Run the commands from the repository root so that the request body file paths resolve correctly.
+
+## Northwind dataset schema
+
+The diagram summarizes the tables and relationships in the [Northwind schema definition](example/northwind-schema.json).
+
+```mermaid
+classDiagram
+    class Customer {
+        +integer customer_id
+        +string company_name
+        +string city
+    }
+    class CustomerDetail {
+        +integer customer_id
+        +string zip_code
+        +string street_name
+        +string street_number
+        +string currency
+        +string company_code
+        +string status
+    }
+    class Employee {
+        +integer employee_id
+        +string last_name
+        +string first_name
+        +date birth_date
+        +date hire_date
+        +string city
+        +integer reports_to
+    }
+    class Order {
+        +integer order_id
+        +date order_date
+        +integer employee_id
+        +integer customer_id
+    }
+    class Product {
+        +integer product_id
+        +string product_name
+        +float unit_price
+        +integer supplier_id
+        +string category
+    }
+    class Supplier {
+        +integer supplier_id
+        +string company_name
+        +string city
+    }
+
+    Order "*" --> "0..1" Customer : Is placed by
+    Order "*" --> "0..1" Employee : Is processed by
+    Employee "*" --> "0..1" Employee : Reports to
+    Supplier "0..1" <-- "*"  Product : Is produced by
+    Order "*" <--> "*" Product : Is part of order
+    Supplier "*" <--> "*" Supplier : Supplies to
+    CustomerDetail "0..1" --> "1" Customer : Has details for
+
+    style Employee fill: #111111, stroke: #1cc327
+    style Order fill: #111111, stroke: #1cc327
+    style Product fill: #111111, stroke: #1cc327
+    style Supplier fill: #111111, stroke: #1cc327
+    style Customer fill: #111111, stroke: #1cc327
+    style CustomerDetail fill: #111111, stroke: #1cc327
+```
 
 ## Prerequisites
 

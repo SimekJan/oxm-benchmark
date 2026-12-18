@@ -2,7 +2,7 @@
 
 As of now the benchmark is in an early stage of development and is not yet fully functional. The specific workings of the whole project were not yet fully decided. This Readme should reflect currently intended functionality and is not yet a complete documentation of the project. The project is still under development and the documentation will be updated as the project progresses.
 
-Currently, a working minimal path through the benchmark is implemented and can be run. To see a full tutorial on how to run this minimal path on provided example *Northwind* dataset, see the [docs/EXAMPLE.md](docs/EXAMPLE.md) file.
+Currently, a working minimal path through the benchmark is implemented and can be run. To see a full tutorial on how to run this minimal path on the provided example *Northwind* dataset, see the [docs/NORTHWIND_EXAMPLE.md](docs/NORTHWIND_EXAMPLE.md) file.
 
 ## Overview
 
