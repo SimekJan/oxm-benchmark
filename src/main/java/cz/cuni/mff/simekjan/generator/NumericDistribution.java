@@ -17,25 +17,48 @@ import java.util.SplittableRandom;
  * @param min          the minimum value of the distribution
  * @param max          the maximum value of the distribution
  * @param start        the starting point of the distribution
+ * @param exponentialRate the exponential distribution rate
+ * @param logarithmicBase the logarithmic distribution base
+ * @param normalMean the normal distribution mean
+ * @param normalDeviation the normal distribution deviation
  */
-record NumericDistribution(FunctionDistribution distribution, double min, double max, StartEnum start) {
+record NumericDistribution(FunctionDistribution distribution, double min, double max, StartEnum start,
+                          double exponentialRate, double logarithmicBase, double normalMean,
+                          double normalDeviation) {
+
+    private static final double DEFAULT_EXPONENTIAL_RATE = 5.0;
+    private static final double DEFAULT_LOGARITHMIC_BASE = 10.0;
+    private static final double DEFAULT_NORMAL_MEAN = 0.5;
+    private static final double DEFAULT_NORMAL_DEVIATION = 1.0 / 6.0;
 
     private static final NumericDistribution DEFAULT_INTEGER =
-        new NumericDistribution(FunctionDistribution.UNIFORM, 0, 999_999, StartEnum.MIN);
+        new NumericDistribution(FunctionDistribution.UNIFORM, 0, 999_999, StartEnum.MIN,
+            DEFAULT_EXPONENTIAL_RATE, DEFAULT_LOGARITHMIC_BASE, DEFAULT_NORMAL_MEAN,
+            DEFAULT_NORMAL_DEVIATION);
     private static final NumericDistribution DEFAULT_FLOAT =
-        new NumericDistribution(FunctionDistribution.UNIFORM, 0, Math.nextDown(1_000F), StartEnum.MIN);
+        new NumericDistribution(FunctionDistribution.UNIFORM, 0, Math.nextDown(1_000F), StartEnum.MIN,
+            DEFAULT_EXPONENTIAL_RATE, DEFAULT_LOGARITHMIC_BASE, DEFAULT_NORMAL_MEAN,
+            DEFAULT_NORMAL_DEVIATION);
 
     static NumericDistribution from(ColumnDistribution value, ColumnDatatype datatype) {
         if (value == null) {
             return null;
         }
         ColumnDistributionBounds bounds = ColumnDistributionBounds.parse(value, datatype);
-        return new NumericDistribution(value.getDistribution(), bounds.min(), bounds.max(), value.getStart());
+        return new NumericDistribution(value.getDistribution(), bounds.min(), bounds.max(), value.getStart(),
+            value.getExponentialRate() == null ? DEFAULT_EXPONENTIAL_RATE : value.getExponentialRate(),
+            value.getLogarithmicBase() == null ? DEFAULT_LOGARITHMIC_BASE : value.getLogarithmicBase(),
+            value.getNormalMean() == null ? DEFAULT_NORMAL_MEAN : value.getNormalMean(),
+            value.getNormalDeviation() == null ? DEFAULT_NORMAL_DEVIATION : value.getNormalDeviation());
     }
 
     static NumericDistribution forIndices(ColumnDiscreteDistribution value, int count) {
         StartEnum start = value.getStart() == null ? null : StartEnum.valueOf(value.getStart().name());
-        return new NumericDistribution(value.getDistribution(), 0, count - 1, start);
+        return new NumericDistribution(value.getDistribution(), 0, count - 1, start,
+            value.getExponentialRate() == null ? DEFAULT_EXPONENTIAL_RATE : value.getExponentialRate(),
+            value.getLogarithmicBase() == null ? DEFAULT_LOGARITHMIC_BASE : value.getLogarithmicBase(),
+            value.getNormalMean() == null ? DEFAULT_NORMAL_MEAN : value.getNormalMean(),
+            value.getNormalDeviation() == null ? DEFAULT_NORMAL_DEVIATION : value.getNormalDeviation());
     }
 
     static NumericDistribution defaultFor(ColumnDatatype datatype) {
@@ -90,8 +113,10 @@ record NumericDistribution(FunctionDistribution distribution, double min, double
     private double sample(SplittableRandom random) {
         double value = switch (distribution) {
             case GENERAL, UNIFORM -> random.nextDouble();
-            case EXPONENTIAL -> -Math.log1p(-random.nextDouble() * -Math.expm1(-5.0)) / 5.0;
-            case LOGARITHMIC -> Math.expm1(random.nextDouble() * Math.log(10.0)) / 9.0;
+            case EXPONENTIAL -> -Math.log1p(-random.nextDouble() * -Math.expm1(-exponentialRate)) / exponentialRate;
+            case LOGARITHMIC -> logarithmicBase == 1.0
+                ? random.nextDouble()
+                : Math.expm1(random.nextDouble() * Math.log(logarithmicBase)) / (logarithmicBase - 1.0);
             case NORMAL -> normal(random);
         };
         if (start == StartEnum.MAX
@@ -107,11 +132,11 @@ record NumericDistribution(FunctionDistribution distribution, double min, double
      * @param random the random number generator to use for sampling
      * @return a normally distributed random value normalized to the range [0, 1]
      */
-    private static double normal(SplittableRandom random) {
+    private double normal(SplittableRandom random) {
         double value;
         do {
             double radius = Math.sqrt(-2.0 * Math.log(1.0 - random.nextDouble()));
-            value = 0.5 + radius * Math.cos(2.0 * Math.PI * random.nextDouble()) / 6.0;
+            value = normalMean + radius * normalDeviation * Math.cos(2.0 * Math.PI * random.nextDouble());
         } while (value < 0.0 || value > 1.0);
         return value;
     }

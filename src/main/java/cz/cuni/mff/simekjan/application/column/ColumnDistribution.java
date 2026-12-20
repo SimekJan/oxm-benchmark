@@ -29,4 +29,16 @@ public class ColumnDistribution {
     @Enumerated(EnumType.STRING)
     @Column(name = "function_start")
     private ColumnFunctionDistribution.StartEnum start;
+
+    @Column(name = "function_exponential_rate")
+    private Double exponentialRate;
+
+    @Column(name = "function_logarithmic_base")
+    private Double logarithmicBase;
+
+    @Column(name = "function_normal_mean")
+    private Double normalMean;
+
+    @Column(name = "function_normal_deviation")
+    private Double normalDeviation;
 }

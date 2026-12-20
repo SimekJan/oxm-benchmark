@@ -614,6 +614,18 @@ components:
           type: string
           enum: [ min, max ]
           default: min
+        exponentialRate:
+          type: number
+          format: double
+        logarithmicBase:
+          type: number
+          format: double
+        normalMean:
+          type: number
+          format: double
+        normalDeviation:
+          type: number
+          format: double
 
     ColumnDiscreteFunctionDistribution:
       type: object
@@ -626,6 +638,18 @@ components:
           type: string
           enum: [ min, max ]
           default: min
+        exponentialRate:
+          type: number
+          format: double
+        logarithmicBase:
+          type: number
+          format: double
+        normalMean:
+          type: number
+          format: double
+        normalDeviation:
+          type: number
+          format: double
 
     UpdateRelationshipCommand:
       description: Command for updating statistics for relationships.

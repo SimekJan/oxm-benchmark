@@ -1,6 +1,7 @@
 package cz.cuni.mff.simekjan.application.column;
 
 import cz.cuni.mff.simekjan.model.ColumnDatatype;
+import cz.cuni.mff.simekjan.model.FunctionDistribution;
 import cz.cuni.mff.simekjan.model.RelationshipInfo;
 import cz.cuni.mff.simekjan.model.RelationshipType;
 
@@ -63,6 +64,13 @@ public final class ColumnConfigurationValidator {
                 + column.getName());
         }
         ColumnDistributionBounds.parse(distribution, type);
+        validateDistributionParameters(
+            distribution.getDistribution(),
+            distribution.getExponentialRate(),
+            distribution.getLogarithmicBase(),
+            distribution.getNormalMean(),
+            distribution.getNormalDeviation(),
+            column.getName());
     }
 
     private static void validateDiscreteFunctionDistribution(ColumnEntity column, boolean foreignKey) {
@@ -84,6 +92,41 @@ public final class ColumnConfigurationValidator {
         if (column.getNumberOfUniqueValues() <= 0) {
             throw new ColumnConfigurationException("Discrete function distribution requires a positive numberOfUniqueValues for column "
                 + column.getName());
+        }
+        validateDistributionParameters(
+            distribution.getDistribution(),
+            distribution.getExponentialRate(),
+            distribution.getLogarithmicBase(),
+            distribution.getNormalMean(),
+            distribution.getNormalDeviation(),
+            column.getName());
+    }
+
+    private static void validateDistributionParameters(FunctionDistribution distribution,
+                                                        Double exponentialRate,
+                                                        Double logarithmicBase,
+                                                        Double normalMean,
+                                                        Double normalDeviation,
+                                                        String columnName) {
+        if (distribution == FunctionDistribution.EXPONENTIAL && exponentialRate != null
+            && (!Double.isFinite(exponentialRate) || exponentialRate <= 0.0)) {
+            throw new ColumnConfigurationException("Exponential distribution requires exponentialRate to be finite and positive for column "
+                + columnName);
+        }
+        if (distribution == FunctionDistribution.LOGARITHMIC && logarithmicBase != null
+            && (!Double.isFinite(logarithmicBase) || logarithmicBase <= 0.0 || logarithmicBase == 1.0)) {
+            throw new ColumnConfigurationException("Logarithmic distribution requires logarithmicBase to be finite, positive, and not equal to 1 for column "
+                + columnName);
+        }
+        if (distribution == FunctionDistribution.NORMAL) {
+            if (normalMean != null && (!Double.isFinite(normalMean) || normalMean < 0.0 || normalMean > 1.0)) {
+                throw new ColumnConfigurationException("Normal distribution requires normalMean to be finite and between 0 and 1 for column "
+                    + columnName);
+            }
+            if (normalDeviation != null && (!Double.isFinite(normalDeviation) || normalDeviation <= 0.0)) {
+                throw new ColumnConfigurationException("Normal distribution requires normalDeviation to be finite and positive for column "
+                    + columnName);
+            }
         }
     }
 

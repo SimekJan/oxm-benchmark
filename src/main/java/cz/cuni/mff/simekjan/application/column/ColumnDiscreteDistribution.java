@@ -23,4 +23,16 @@ public class ColumnDiscreteDistribution {
     @Enumerated(EnumType.STRING)
     @Column(name = "discrete_function_start")
     private ColumnDiscreteFunctionDistribution.StartEnum start;
+
+    @Column(name = "discrete_function_exponential_rate")
+    private Double exponentialRate;
+
+    @Column(name = "discrete_function_logarithmic_base")
+    private Double logarithmicBase;
+
+    @Column(name = "discrete_function_normal_mean")
+    private Double normalMean;
+
+    @Column(name = "discrete_function_normal_deviation")
+    private Double normalDeviation;
 }
