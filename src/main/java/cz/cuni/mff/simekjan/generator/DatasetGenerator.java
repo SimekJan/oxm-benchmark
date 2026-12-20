@@ -196,13 +196,13 @@ public class DatasetGenerator {
                     null, null, null, null, false, false));
             } else {
                 boolean distributedString = column.getDatatype() == ColumnDatatype.STRING
-                    && column.getFunctionDistribution() != null;
+                    && column.getDiscreteFunctionDistribution() != null;
                 List<String> stringValues = distributedString
                     ? new DataProvider(batchSeed(table.getName(), 0) ^ (column.getName().hashCode() * 0x94D049BB133111EBL))
                         .generateDistinctStrings(column.getName(), column.getRegexPattern(), column.getNumberOfUniqueValues())
                     : null;
                 NumericDistribution distribution = distributedString
-                    ? NumericDistribution.forIndices(column.getFunctionDistribution(), stringValues.size())
+                    ? NumericDistribution.forIndices(column.getDiscreteFunctionDistribution(), stringValues.size())
                     : NumericDistribution.from(column.getFunctionDistribution(), column.getDatatype());
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.VALUE, null, 0,
                     column.getRegexPattern(), distribution, valueShareDistribution, stringValues, false, false));

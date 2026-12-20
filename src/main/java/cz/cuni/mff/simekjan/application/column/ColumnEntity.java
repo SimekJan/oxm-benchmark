@@ -57,6 +57,9 @@ public class ColumnEntity {
     @Embedded
     private ColumnDistribution functionDistribution;
 
+    @Embedded
+    private ColumnDiscreteDistribution discreteFunctionDistribution;
+
     @ElementCollection
     @CollectionTable(
         name = "column_value_distribution",

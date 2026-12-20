@@ -1,6 +1,7 @@
 package cz.cuni.mff.simekjan.generator;
 
 import cz.cuni.mff.simekjan.application.column.ColumnDistribution;
+import cz.cuni.mff.simekjan.application.column.ColumnDiscreteDistribution;
 import cz.cuni.mff.simekjan.application.column.ColumnDistributionBounds;
 import cz.cuni.mff.simekjan.model.ColumnDatatype;
 import cz.cuni.mff.simekjan.model.ColumnFunctionDistribution.StartEnum;
@@ -32,8 +33,9 @@ record NumericDistribution(FunctionDistribution distribution, double min, double
         return new NumericDistribution(value.getDistribution(), bounds.min(), bounds.max(), value.getStart());
     }
 
-    static NumericDistribution forIndices(ColumnDistribution value, int count) {
-        return new NumericDistribution(value.getDistribution(), 0, count - 1, value.getStart());
+    static NumericDistribution forIndices(ColumnDiscreteDistribution value, int count) {
+        StartEnum start = value.getStart() == null ? null : StartEnum.valueOf(value.getStart().name());
+        return new NumericDistribution(value.getDistribution(), 0, count - 1, start);
     }
 
     static NumericDistribution defaultFor(ColumnDatatype datatype) {

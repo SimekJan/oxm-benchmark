@@ -43,6 +43,10 @@ public class ColumnServiceImpl implements ColumnService {
         if (columnSchema.getFunctionDistribution() != null) {
             column.setFunctionDistribution(columnMapper.toColumnDistribution(columnSchema.getFunctionDistribution()));
         }
+        if (columnSchema.getDiscreteFunctionDistribution() != null) {
+            column.setDiscreteFunctionDistribution(
+                columnMapper.toColumnDiscreteDistribution(columnSchema.getDiscreteFunctionDistribution()));
+        }
         column.setRegexPattern(columnSchema.getRegexPattern());
         if (columnSchema.getValueShareDistribution() != null) {
             column.getValueShareDistribution().putAll(ColumnValueShareDistribution.toMap(columnSchema.getValueShareDistribution()));
@@ -79,35 +83,26 @@ public class ColumnServiceImpl implements ColumnService {
 
     @Transactional
     public void updateColumnValues(UUID columnId, UpdateTableColumnValuesCommand command) {
+        if (command == null || command.getUniqueValues() == null || command.getIndexed() == null
+            || command.getNumberOfUniqueValues() == null || command.getPartOfKey() == null
+            || command.getOptional() == null) {
+            throw new IllegalArgumentException("Complete column value settings are required");
+        }
+        var replacement = command.getValueShareDistribution() == null
+            ? java.util.Map.<String, Integer>of()
+            : ColumnValueShareDistribution.toMap(command.getValueShareDistribution());
         ColumnEntity column = getColumnEntity(columnId);
-        if (command.getUniqueValues() != null) {
-            column.setUniqueValues(command.getUniqueValues());
-        }
-        if (command.getIndexed() != null) {
-            column.setIndexed(command.getIndexed());
-        }
-        if (command.getNumberOfUniqueValues() != null) {
-            column.setNumberOfUniqueValues(command.getNumberOfUniqueValues());
-        }
-        if (command.getPartOfKey() != null) {
-            column.setPartOfKey(command.getPartOfKey());
-        }
-        if (command.getOptional() != null) {
-            column.setOptional(command.getOptional());
-        }
-        if (command.getFunctionDistribution() != null && command.getFunctionDistribution().isPresent()) {
-            var value = command.getFunctionDistribution().get();
-            column.setFunctionDistribution(columnMapper.toColumnDistribution(value));
-        }
-        if (command.getValueShareDistribution() != null && command.getValueShareDistribution().isPresent()) {
-            var value = command.getValueShareDistribution().get();
-            var replacement = value == null ? java.util.Map.<String, Integer>of() : ColumnValueShareDistribution.toMap(value);
-            column.getValueShareDistribution().clear();
-            column.getValueShareDistribution().putAll(replacement);
-        }
-        if (command.getRegexPattern() != null) {
-            column.setRegexPattern(command.getRegexPattern());
-        }
+        column.setUniqueValues(command.getUniqueValues());
+        column.setIndexed(command.getIndexed());
+        column.setNumberOfUniqueValues(command.getNumberOfUniqueValues());
+        column.setPartOfKey(command.getPartOfKey());
+        column.setOptional(command.getOptional());
+        column.setFunctionDistribution(columnMapper.toColumnDistribution(command.getFunctionDistribution()));
+        column.setDiscreteFunctionDistribution(
+            columnMapper.toColumnDiscreteDistribution(command.getDiscreteFunctionDistribution()));
+        column.getValueShareDistribution().clear();
+        column.getValueShareDistribution().putAll(replacement);
+        column.setRegexPattern(command.getRegexPattern());
         boolean foreignKey = relationshipService.getRelationshipsForColumn(columnId).stream()
             .anyMatch(relationship -> ColumnConfigurationValidator.isForeignKey(relationship, columnId));
         ColumnConfigurationValidator.validate(column, foreignKey);

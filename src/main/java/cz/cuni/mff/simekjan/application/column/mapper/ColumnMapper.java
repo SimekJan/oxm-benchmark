@@ -1,7 +1,9 @@
 package cz.cuni.mff.simekjan.application.column.mapper;
 
 import cz.cuni.mff.simekjan.application.column.ColumnDistribution;
+import cz.cuni.mff.simekjan.application.column.ColumnDiscreteDistribution;
 import cz.cuni.mff.simekjan.application.column.ColumnEntity;
+import cz.cuni.mff.simekjan.model.ColumnDiscreteFunctionDistribution;
 import cz.cuni.mff.simekjan.model.ColumnFunctionDistribution;
 import cz.cuni.mff.simekjan.model.TableColumn;
 import cz.cuni.mff.simekjan.model.TableColumnBase;
@@ -36,13 +38,22 @@ public interface ColumnMapper {
 
     ColumnFunctionDistribution toColumnFunctionDistribution(ColumnDistribution distribution);
 
+    @Mapping(target = "start", defaultValue = "MIN")
+    ColumnDiscreteDistribution toColumnDiscreteDistribution(ColumnDiscreteFunctionDistribution distribution);
+
+    ColumnDiscreteFunctionDistribution toColumnDiscreteFunctionDistribution(ColumnDiscreteDistribution distribution);
+
     default TableColumnValuesInfo toValuesInfo(ColumnEntity column) {
         TableColumnValuesInfo valuesInfo = new TableColumnValuesInfo();
         valuesInfo.setNumberOfValues(column.getTable().getNumberOfRows());
         valuesInfo.setNumberOfUniqueValues(column.getNumberOfUniqueValues());
         valuesInfo.setIndexed(column.isIndexed());
         valuesInfo.setUniqueValues(column.isUniqueValues());
+        valuesInfo.setPartOfKey(column.isPartOfKey());
+        valuesInfo.setOptional(column.isOptional());
         valuesInfo.setFunctionDistribution(toColumnFunctionDistribution(column.getFunctionDistribution()));
+        valuesInfo.setDiscreteFunctionDistribution(
+            toColumnDiscreteFunctionDistribution(column.getDiscreteFunctionDistribution()));
         valuesInfo.setValueShareDistribution(new ArrayList<>());
         column.getValueShareDistribution().forEach((value, count) ->
             valuesInfo.addValueShareDistributionItem(new ValueShareDistributionInner().value(value).count(count))

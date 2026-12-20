@@ -366,9 +366,10 @@ paths:
     put:
       tags: [ Column, Benchmark config ]
       operationId: updateColumnValues
-      summary: Update column values
-      description: Update column values distribution, indexing, count and other statistic.
+      summary: Replace column value settings
+      description: Replace all writable column value settings. Omitted or null optional settings are cleared.
       requestBody:
+        required: true
         content:
           application/json:
             schema:
@@ -556,8 +557,14 @@ components:
           minimum: 0
 
     UpdateTableColumnValuesCommand:
-      description: Command for updating statistics for values in given column.
+      description: Complete replacement of writable column value settings.
       type: object
+      required:
+        - numberOfUniqueValues
+        - indexed
+        - uniqueValues
+        - partOfKey
+        - optional
       properties:
         numberOfUniqueValues:
           type: integer
@@ -577,8 +584,13 @@ components:
           nullable: true
           allOf:
             - $ref: "#/components/schemas/ColumnFunctionDistribution"
+        discreteFunctionDistribution:
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/ColumnDiscreteFunctionDistribution"
         regexPattern:
           type: string
+          nullable: true
 
     FunctionDistribution:
       description: Functions for distribution definitions
@@ -598,6 +610,18 @@ components:
         max:
           type: string
           description: Maximum as a numeric string for numeric columns or an ISO-8601 date for date columns.
+        start:
+          type: string
+          enum: [ min, max ]
+          default: min
+
+    ColumnDiscreteFunctionDistribution:
+      type: object
+      required:
+        - distribution
+      properties:
+        distribution:
+          $ref: "#/components/schemas/FunctionDistribution"
         start:
           type: string
           enum: [ min, max ]
@@ -788,6 +812,8 @@ components:
                       $ref: "#/components/schemas/ValueShareDistribution"
                     functionDistribution:
                       $ref: "#/components/schemas/ColumnFunctionDistribution"
+                    discreteFunctionDistribution:
+                      $ref: "#/components/schemas/ColumnDiscreteFunctionDistribution"
                     regexPattern:
                       type: string
         relationships:
@@ -983,6 +1009,8 @@ components:
         - numberOfUniqueValues
         - indexed
         - uniqueValues
+        - partOfKey
+        - optional
       properties:
         numberOfValues:
           type: integer
@@ -992,6 +1020,10 @@ components:
           type: boolean
         uniqueValues:
           type: boolean
+        partOfKey:
+          type: boolean
+        optional:
+          type: boolean
         closeToUnique:
           description: Needs to be discussed if needed or useful and it's definition.
           type: boolean
@@ -999,6 +1031,8 @@ components:
           $ref: "#/components/schemas/ValueShareDistribution"
         functionDistribution:
           $ref: "#/components/schemas/ColumnFunctionDistribution"
+        discreteFunctionDistribution:
+          $ref: "#/components/schemas/ColumnDiscreteFunctionDistribution"
         percentiles:
           $ref: "#/components/schemas/Percentiles"
       example:
@@ -1006,6 +1040,8 @@ components:
         numberOfUniqueValues: 5000
         indexed: false
         uniqueValues: true
+        partOfKey: false
+        optional: false
         percentiles: [ 0, 500, 1000, 1500, 2000, 2500, 3500, 5000, 8000, 20000, 50000 ]
 
     RelationshipType:

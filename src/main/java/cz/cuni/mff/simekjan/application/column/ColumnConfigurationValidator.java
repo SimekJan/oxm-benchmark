@@ -23,7 +23,19 @@ public final class ColumnConfigurationValidator {
     public static void validate(ColumnEntity column, boolean foreignKey) {
         validateRegexDatatype(column);
         ColumnValueShareDistribution.validate(column);
+        if (column.getFunctionDistribution() != null && column.getDiscreteFunctionDistribution() != null) {
+            throw new ColumnConfigurationException("Function distribution and discrete function distribution cannot both be set for column "
+                + column.getName());
+        }
+        boolean hasValueShares = column.getValueShareDistribution() != null
+            && !column.getValueShareDistribution().isEmpty();
+        if (hasValueShares && (column.getFunctionDistribution() != null
+            || column.getDiscreteFunctionDistribution() != null)) {
+            throw new ColumnConfigurationException("Value share distribution cannot be combined with a function distribution for column "
+                + column.getName());
+        }
         validateFunctionDistribution(column, foreignKey);
+        validateDiscreteFunctionDistribution(column, foreignKey);
     }
 
     private static void validateRegexDatatype(ColumnEntity column) {
@@ -42,17 +54,37 @@ public final class ColumnConfigurationValidator {
         if (type == ColumnDatatype.BOOLEAN) {
             throw new ColumnConfigurationException("Function distribution is not implemented for datatype " + type);
         }
+        if (type == ColumnDatatype.STRING) {
+            throw new ColumnConfigurationException("Function distribution is not implemented for datatype " + type
+                + "; use discreteFunctionDistribution");
+        }
         if (column.isPartOfKey() || foreignKey) {
             throw new ColumnConfigurationException("Function distribution is not supported on key or foreign-key column "
                 + column.getName());
         }
-        if (type == ColumnDatatype.STRING) {
-            if (distribution.getDistribution() == null || distribution.getMin() != null || distribution.getMax() != null) {
-                throw new ColumnConfigurationException("String function distribution requires a name and does not support min or max");
-            }
+        ColumnDistributionBounds.parse(distribution, type);
+    }
+
+    private static void validateDiscreteFunctionDistribution(ColumnEntity column, boolean foreignKey) {
+        ColumnDatatype type = column.getDatatype();
+        ColumnDiscreteDistribution distribution = column.getDiscreteFunctionDistribution();
+        if (distribution == null) {
             return;
         }
-        ColumnDistributionBounds.parse(distribution, type);
+        if (type != ColumnDatatype.STRING) {
+            throw new ColumnConfigurationException("Discrete function distribution is not implemented for datatype " + type);
+        }
+        if (column.isPartOfKey() || foreignKey) {
+            throw new ColumnConfigurationException("Discrete function distribution is not supported on key or foreign-key column "
+                + column.getName());
+        }
+        if (distribution.getDistribution() == null) {
+            throw new ColumnConfigurationException("Discrete function distribution requires a name");
+        }
+        if (column.getNumberOfUniqueValues() <= 0) {
+            throw new ColumnConfigurationException("Discrete function distribution requires a positive numberOfUniqueValues for column "
+                + column.getName());
+        }
     }
 
     public static ColumnValueShareDistribution validateForGeneration(ColumnEntity column, boolean foreignKey) {
@@ -65,14 +97,18 @@ public final class ColumnConfigurationValidator {
             throw new ColumnConfigurationException("Value share distribution is not supported on key or foreign-key column "
                 + column.getName());
         }
+        if (column.getFunctionDistribution() != null && column.getDiscreteFunctionDistribution() != null) {
+            throw new ColumnConfigurationException("Function distribution and discrete function distribution cannot both be set for column "
+                + column.getName());
+        }
+        if (hasValues && column.getDiscreteFunctionDistribution() != null) {
+            throw new ColumnConfigurationException("Value share distribution and discrete function distribution cannot both be set for column "
+                + column.getName());
+        }
         validateRegexDatatype(column);
         ColumnValueShareDistribution valueShareDistribution = ColumnValueShareDistribution.from(column);
         validateFunctionDistribution(column, foreignKey);
-        if (column.getDatatype() == ColumnDatatype.STRING && column.getFunctionDistribution() != null
-            && column.getNumberOfUniqueValues() <= 0) {
-            throw new ColumnConfigurationException("String function distribution requires a positive numberOfUniqueValues for column "
-                + column.getName());
-        }
+        validateDiscreteFunctionDistribution(column, foreignKey);
         return valueShareDistribution;
     }
 

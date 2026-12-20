@@ -3,6 +3,12 @@
 This reference describes column properties and their intended effect on value
 generation. Some behaviors are not yet implemented or fully specified.
 
+`PUT /columns/{columnId}/values` replaces all writable value settings. The
+number of unique values, indexed, unique-values, part-of-key, and optional
+settings are required; omitted or null distributions and regex patterns are
+cleared. The column detail response includes these settings in `valuesInfo`,
+except for `regexPattern`, which is on the column itself.
+
 | Property | Java type | What it does |
 |---|---|---|
 | `datatype` | `ColumnDatatype` | The data type of the column to generate. |
