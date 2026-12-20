@@ -33,21 +33,21 @@ to generate relationships data.
 For the complete list of column properties, see
 [Column values and generation options](COLUMN_VALUE_GENERATION.md).
 
-### Explicit value distribution
+### Explicit value count distribution
 
-`valueDistribution` is an array of `{ "value": "...", "count": n }` pairs
+`valueCountDistribution` is an array of `{ "value": "...", "count": n }` pairs
 for an ordinary column, rather than a sampling formula. Values are strings
 parsed according to the column datatype (string, boolean, integer, float, or
 ISO date); duplicate values are rejected. Counts are nonnegative integer
-weights with a positive total. A zero-weight value is never selected.
+output counts with a positive total. A zero-count value is never selected.
 
-The generator sorts values by their string representation, builds cumulative
-weights, and uses a seeded random draw and binary search to select a value for
-each row. Thus a value's probability is `count / sum(counts)`; counts are not
-exact output quotas. A configured string regex must match every listed value.
-Updating the array replaces it; an empty array clears it.
+The generator reserves the specified count for each value in the column and
+places those values across the generated rows. The total count must not exceed
+the number of rows; if it is smaller, the remaining rows use another configured
+or default generation strategy. A configured string regex must match every
+listed value. Updating the array replaces it; an empty array clears it.
 
-Both `valueDistribution` and `functionDistribution` may be saved, but
+Both `valueCountDistribution` and `functionDistribution` may be saved, but
 generation rejects a column with both set. Neither is required; without either,
 the default datatype generator is used. Numeric defaults use uniform sampling:
 integers range from 0 to 999,999 inclusive, and floats from 0 inclusive to
@@ -177,6 +177,6 @@ flowchart TD
   - Uniqueness inside each worker's range could be guaranteed by the injection, while uniqueness across workers would be guaranteed by the disjoint ranges.
   - An additional check may be needed to ensure that a given number of rows can be accommodated within the assigned range for each column, especially for columns with a limited set of unique values (e.g., string values with a specified regex).
   
-- Note for future **valueDistribution** with exact counts expansion:
+- Note for future **valueCountDistribution** expansion:
   - An exact count can be split among workers by assigning each worker a disjoint range of rows and calculating (probably via random selection) how many of each value should be generated in that range based on the total counts. Each worker would then generate the specified number of each value within its assigned range, ensuring that the overall distribution matches the specified counts across all workers.
   - If a combined strategy (e.g., with `functionDistribution`) is used, workers would generate a random position for each value to be placed instead of the `functionDistribution` value. The function distribution would then be kept, because only random values would be replaced.
