@@ -4,7 +4,7 @@ import cz.cuni.mff.simekjan.application.relationship.mapper.RelationshipMapper;
 import cz.cuni.mff.simekjan.model.RelationshipDetail;
 import cz.cuni.mff.simekjan.model.RelationshipInfo;
 import cz.cuni.mff.simekjan.model.UpdateRelationshipCommand;
-import cz.cuni.mff.simekjan.model.ValueDistributionInner;
+import cz.cuni.mff.simekjan.model.ValueShareDistributionInner;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.stereotype.Service;
@@ -49,20 +49,20 @@ public class RelationshipServiceImpl implements RelationshipService {
     @Override
     @Transactional
     public void updateRelationship(UUID relationshipId, UpdateRelationshipCommand command) {
-        if (command == null || command.getValueDistribution() == null) {
-            throw new IllegalArgumentException("Relationship command and value distribution must not be null");
+        if (command == null || command.getValueShareDistribution() == null) {
+            throw new IllegalArgumentException("Relationship command and value share distribution must not be null");
         }
         // TODO: distributions does not work with many-to-many relationships in current design
         Map<String, Integer> distribution = createDistribution(command);
         RelationshipEntity relationship = getRelationshipEntity(relationshipId);
         relationship.setDistribution(command.getDistribution());
-        relationship.getValueDistribution().clear();
-        relationship.getValueDistribution().putAll(distribution);
+        relationship.getValueShareDistribution().clear();
+        relationship.getValueShareDistribution().putAll(distribution);
     }
 
     private static @NonNull Map<String, Integer> createDistribution(UpdateRelationshipCommand command) {
         Map<String, Integer> distribution = new HashMap<>();
-        for (ValueDistributionInner item : command.getValueDistribution()) {
+        for (ValueShareDistributionInner item : command.getValueShareDistribution()) {
             if (item == null || item.getValue() == null || item.getCount() == null || item.getCount() < 0) {
                 throw new IllegalArgumentException("Distribution entries require a value and a non-negative count");
             }

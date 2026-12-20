@@ -2,7 +2,7 @@ package cz.cuni.mff.simekjan.generator;
 
 import cz.cuni.mff.simekjan.application.column.ColumnEntity;
 import cz.cuni.mff.simekjan.application.column.ColumnConfigurationValidator;
-import cz.cuni.mff.simekjan.application.column.ColumnValueDistribution;
+import cz.cuni.mff.simekjan.application.column.ColumnValueShareDistribution;
 import cz.cuni.mff.simekjan.application.dataset.DatasetEntity;
 import cz.cuni.mff.simekjan.application.relationship.RelationshipEntity;
 import cz.cuni.mff.simekjan.application.table.TableEntity;
@@ -161,7 +161,7 @@ public class DatasetGenerator {
         List<ColumnSpec> specs = new ArrayList<>();
         for (ColumnEntity column : table.getColumns()) {
             ForeignKey foreignKey = foreignKeys.get(column);
-            ColumnValueDistribution valueDistribution =
+            ColumnValueShareDistribution valueShareDistribution =
                 ColumnConfigurationValidator.validateForGeneration(column, foreignKey != null);
             if (foreignKey != null) {
                 ColumnEntity referenced = foreignKey.referenced();
@@ -205,7 +205,7 @@ public class DatasetGenerator {
                     ? NumericDistribution.forIndices(column.getFunctionDistribution(), stringValues.size())
                     : NumericDistribution.from(column.getFunctionDistribution(), column.getDatatype());
                 specs.add(new ColumnSpec(column.getName(), column.getDatatype(), ColumnKind.VALUE, null, 0,
-                    column.getRegexPattern(), distribution, valueDistribution, stringValues, false, false));
+                    column.getRegexPattern(), distribution, valueShareDistribution, stringValues, false, false));
             }
         }
         return specs;
@@ -269,7 +269,7 @@ public class DatasetGenerator {
 
     private record ColumnSpec(String name, ColumnDatatype datatype, ColumnKind kind,
                               String referencedTable, long referencedRows, String regexPattern,
-                              NumericDistribution distribution, ColumnValueDistribution valueDistribution,
+                              NumericDistribution distribution, ColumnValueShareDistribution valueShareDistribution,
                               List<String> stringValues, boolean selfReference, boolean allowSelfLinks) {
     }
 
@@ -295,8 +295,8 @@ public class DatasetGenerator {
                         case OWN_ID -> idValue(idGenerator.getId(tableName, rowNumber), column.datatype());
                         case FOREIGN_KEY -> foreignKeyValue(column, rowNumber, foreignKeyRandom, idGenerator);
                         case UNIQUE_FOREIGN_KEY -> uniqueForeignKeyValue(column, rowNumber, idGenerator);
-                        case VALUE -> column.valueDistribution() != null
-                            ? dataProvider.generateDistributedValue(column.valueDistribution())
+                        case VALUE -> column.valueShareDistribution() != null
+                            ? dataProvider.generateValueShare(column.valueShareDistribution())
                             : column.stringValues() != null
                             ? dataProvider.generateDistributedString(column.stringValues(), column.distribution())
                             : generateValue(dataProvider, column.datatype(), column.regexPattern(),

@@ -1,7 +1,7 @@
 package cz.cuni.mff.simekjan.generator;
 
 import com.github.curiousoddman.rgxgen.RgxGen;
-import cz.cuni.mff.simekjan.application.column.ColumnValueDistribution;
+import cz.cuni.mff.simekjan.application.column.ColumnValueShareDistribution;
 import cz.cuni.mff.simekjan.model.ColumnDatatype;
 
 import java.time.LocalDate;
@@ -56,7 +56,7 @@ public class DataProvider {
         return effective.generate(random, datatype);
     }
 
-    Object generateDistributedValue(ColumnValueDistribution distribution) {
+    Object generateValueShare(ColumnValueShareDistribution distribution) {
         return distribution.sample(random);
     }
 

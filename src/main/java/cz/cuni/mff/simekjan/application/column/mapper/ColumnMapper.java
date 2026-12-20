@@ -8,7 +8,7 @@ import cz.cuni.mff.simekjan.model.TableColumnBase;
 import cz.cuni.mff.simekjan.model.TableColumnBaseOneOf;
 import cz.cuni.mff.simekjan.model.TableColumnBaseOneOf1;
 import cz.cuni.mff.simekjan.model.TableColumnValuesInfo;
-import cz.cuni.mff.simekjan.model.ValueDistributionInner;
+import cz.cuni.mff.simekjan.model.ValueShareDistributionInner;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -43,9 +43,9 @@ public interface ColumnMapper {
         valuesInfo.setIndexed(column.isIndexed());
         valuesInfo.setUniqueValues(column.isUniqueValues());
         valuesInfo.setFunctionDistribution(toColumnFunctionDistribution(column.getFunctionDistribution()));
-        valuesInfo.setValueDistribution(new ArrayList<>());
-        column.getValueDistribution().forEach((value, count) ->
-            valuesInfo.addValueDistributionItem(new ValueDistributionInner().value(value).count(count))
+        valuesInfo.setValueShareDistribution(new ArrayList<>());
+        column.getValueShareDistribution().forEach((value, count) ->
+            valuesInfo.addValueShareDistributionItem(new ValueShareDistributionInner().value(value).count(count))
         );
         return valuesInfo;
     }

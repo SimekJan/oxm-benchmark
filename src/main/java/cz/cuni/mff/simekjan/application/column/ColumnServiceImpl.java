@@ -44,8 +44,8 @@ public class ColumnServiceImpl implements ColumnService {
             column.setFunctionDistribution(columnMapper.toColumnDistribution(columnSchema.getFunctionDistribution()));
         }
         column.setRegexPattern(columnSchema.getRegexPattern());
-        if (columnSchema.getValueDistribution() != null) {
-            column.getValueDistribution().putAll(ColumnValueDistribution.toMap(columnSchema.getValueDistribution()));
+        if (columnSchema.getValueShareDistribution() != null) {
+            column.getValueShareDistribution().putAll(ColumnValueShareDistribution.toMap(columnSchema.getValueShareDistribution()));
         }
         column.setTable(table);
 
@@ -99,11 +99,11 @@ public class ColumnServiceImpl implements ColumnService {
             var value = command.getFunctionDistribution().get();
             column.setFunctionDistribution(columnMapper.toColumnDistribution(value));
         }
-        if (command.getValueDistribution() != null && command.getValueDistribution().isPresent()) {
-            var value = command.getValueDistribution().get();
-            var replacement = value == null ? java.util.Map.<String, Integer>of() : ColumnValueDistribution.toMap(value);
-            column.getValueDistribution().clear();
-            column.getValueDistribution().putAll(replacement);
+        if (command.getValueShareDistribution() != null && command.getValueShareDistribution().isPresent()) {
+            var value = command.getValueShareDistribution().get();
+            var replacement = value == null ? java.util.Map.<String, Integer>of() : ColumnValueShareDistribution.toMap(value);
+            column.getValueShareDistribution().clear();
+            column.getValueShareDistribution().putAll(replacement);
         }
         if (command.getRegexPattern() != null) {
             column.setRegexPattern(command.getRegexPattern());

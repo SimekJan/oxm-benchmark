@@ -2,7 +2,7 @@ package cz.cuni.mff.simekjan.application.column;
 
 import cz.cuni.mff.simekjan.model.ColumnFunctionDistribution;
 import cz.cuni.mff.simekjan.model.UpdateTableColumnValuesCommand;
-import cz.cuni.mff.simekjan.model.ValueDistributionInner;
+import cz.cuni.mff.simekjan.model.ValueShareDistributionInner;
 import org.openapitools.jackson.nullable.JsonNullable;
 import org.springframework.boot.jackson.autoconfigure.JsonMapperBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
@@ -30,8 +30,8 @@ public class ColumnUpdateJsonConfiguration {
         @JsonDeserialize(using = DistributionDeserializer.class)
         abstract void setFunctionDistribution(JsonNullable<ColumnFunctionDistribution> value);
 
-        @JsonDeserialize(using = ValueDistributionDeserializer.class)
-        abstract void setValueDistribution(JsonNullable<List<ValueDistributionInner>> value);
+        @JsonDeserialize(using = ValueShareDistributionDeserializer.class)
+        abstract void setValueShareDistribution(JsonNullable<List<ValueShareDistributionInner>> value);
     }
 
     public static class DistributionDeserializer extends ValueDeserializer<JsonNullable<ColumnFunctionDistribution>> {
@@ -46,14 +46,14 @@ public class ColumnUpdateJsonConfiguration {
         }
     }
 
-    public static class ValueDistributionDeserializer extends ValueDeserializer<JsonNullable<List<ValueDistributionInner>>> {
+    public static class ValueShareDistributionDeserializer extends ValueDeserializer<JsonNullable<List<ValueShareDistributionInner>>> {
         @Override
-        public JsonNullable<List<ValueDistributionInner>> deserialize(JsonParser parser, DeserializationContext context) {
-            return JsonNullable.of(context.readValue(parser, new TypeReference<List<ValueDistributionInner>>() {}));
+        public JsonNullable<List<ValueShareDistributionInner>> deserialize(JsonParser parser, DeserializationContext context) {
+            return JsonNullable.of(context.readValue(parser, new TypeReference<List<ValueShareDistributionInner>>() {}));
         }
 
         @Override
-        public JsonNullable<List<ValueDistributionInner>> getNullValue(DeserializationContext context) {
+        public JsonNullable<List<ValueShareDistributionInner>> getNullValue(DeserializationContext context) {
             return JsonNullable.of(null);
         }
     }

@@ -33,7 +33,7 @@ class ColumnServiceImplTest {
               "uniqueValues": true,
               "partOfKey": true,
               "optional": true,
-              "valueDistribution": [{"value": "A", "count": 4}, {"value": "B", "count": 8}],
+              "valueShareDistribution": [{"value": "A", "count": 4}, {"value": "B", "count": 8}],
               "regexPattern": "[A-Z]+"
             }
             """, DatasetSchemaTablesInnerColumnsInner.class);
@@ -52,7 +52,7 @@ class ColumnServiceImplTest {
         assertTrue(column.isUniqueValues());
         assertTrue(column.isPartOfKey());
         assertTrue(column.isOptional());
-        assertEquals(Map.of("A", 4, "B", 8), column.getValueDistribution());
+        assertEquals(Map.of("A", 4, "B", 8), column.getValueShareDistribution());
         assertNull(column.getFunctionDistribution());
         assertEquals("[A-Z]+", column.getRegexPattern());
         verify(repository).save(column);
@@ -74,7 +74,7 @@ class ColumnServiceImplTest {
         assertFalse(column.isUniqueValues());
         assertFalse(column.isPartOfKey());
         assertFalse(column.isOptional());
-        assertTrue(column.getValueDistribution().isEmpty());
+        assertTrue(column.getValueShareDistribution().isEmpty());
         assertNull(column.getFunctionDistribution());
         assertNull(column.getRegexPattern());
     }

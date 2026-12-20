@@ -64,7 +64,7 @@ public class ColumnEntity {
     )
     @MapKeyColumn(name = "value")
     @Column(name = "count")
-    private Map<String, Integer> valueDistribution = new HashMap<>();
+    private Map<String, Integer> valueShareDistribution = new HashMap<>();
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "table_id", nullable = false)

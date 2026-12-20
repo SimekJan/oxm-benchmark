@@ -402,7 +402,7 @@ paths:
       tags: [ Relationship, Benchmark config ]
       operationId: updateRelationship
       summary: Update relationship distribution
-      description: Replace the relationship's value distribution and distribution function.
+      description: Replace the relationship's value share distribution and distribution function.
       requestBody:
         required: true
         content:
@@ -569,10 +569,10 @@ components:
           type: boolean
         optional:
           type: boolean
-        valueDistribution:
+        valueShareDistribution:
           nullable: true
           allOf:
-            - $ref: "#/components/schemas/ValueDistribution"
+            - $ref: "#/components/schemas/ValueShareDistribution"
         functionDistribution:
           nullable: true
           allOf:
@@ -607,8 +607,8 @@ components:
       description: Command for updating statistics for relationships.
       type: object
       properties:
-        valueDistribution:
-          $ref: "#/components/schemas/ValueDistribution"
+        valueShareDistribution:
+          $ref: "#/components/schemas/ValueShareDistribution"
         distribution:
           $ref: "#/components/schemas/FunctionDistribution"
 
@@ -784,8 +784,8 @@ components:
                       type: boolean
                     optional:
                       type: boolean
-                    valueDistribution:
-                      $ref: "#/components/schemas/ValueDistribution"
+                    valueShareDistribution:
+                      $ref: "#/components/schemas/ValueShareDistribution"
                     functionDistribution:
                       $ref: "#/components/schemas/ColumnFunctionDistribution"
                     regexPattern:
@@ -995,8 +995,8 @@ components:
         closeToUnique:
           description: Needs to be discussed if needed or useful and it's definition.
           type: boolean
-        valueDistribution:
-          $ref: "#/components/schemas/ValueDistribution"
+        valueShareDistribution:
+          $ref: "#/components/schemas/ValueShareDistribution"
         functionDistribution:
           $ref: "#/components/schemas/ColumnFunctionDistribution"
         percentiles:
@@ -1043,15 +1043,15 @@ components:
         - $ref: "#/components/schemas/RelationshipInfo"
         - type: object
           required:
-            - valueDistribution
+            - valueShareDistribution
           properties:
             distribution:
               $ref: "#/components/schemas/FunctionDistribution"
-            valueDistribution:
-              $ref: "#/components/schemas/ValueDistribution"
+            valueShareDistribution:
+              $ref: "#/components/schemas/ValueShareDistribution"
 
-    ValueDistribution:
-      description: Distribution of values count in percentiles or dictionary distribution based on number of unique values.
+    ValueShareDistribution:
+      description: Weighted distribution of values by integer share.
       type: array
       items:
         type: object

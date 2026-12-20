@@ -77,5 +77,5 @@ public class RelationshipEntity {
     @CollectionTable(name = "relationship_value_distribution", joinColumns = @JoinColumn(name = "relationship_id"))
     @MapKeyColumn(name = "value")
     @Column(name = "count")
-    private Map<String, Integer> valueDistribution = new HashMap<>();
+    private Map<String, Integer> valueShareDistribution = new HashMap<>();
 }

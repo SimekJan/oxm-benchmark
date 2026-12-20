@@ -22,7 +22,7 @@ public final class ColumnConfigurationValidator {
      */
     public static void validate(ColumnEntity column, boolean foreignKey) {
         validateRegexDatatype(column);
-        ColumnValueDistribution.validate(column);
+        ColumnValueShareDistribution.validate(column);
         validateFunctionDistribution(column, foreignKey);
     }
 
@@ -55,25 +55,25 @@ public final class ColumnConfigurationValidator {
         ColumnDistributionBounds.parse(distribution, type);
     }
 
-    public static ColumnValueDistribution validateForGeneration(ColumnEntity column, boolean foreignKey) {
-        boolean hasValues = column.getValueDistribution() != null && !column.getValueDistribution().isEmpty();
+    public static ColumnValueShareDistribution validateForGeneration(ColumnEntity column, boolean foreignKey) {
+        boolean hasValues = column.getValueShareDistribution() != null && !column.getValueShareDistribution().isEmpty();
         if (hasValues && column.getFunctionDistribution() != null) {
-            throw new ColumnConfigurationException("Value distribution and function distribution cannot both be set for column "
+            throw new ColumnConfigurationException("Value share distribution and function distribution cannot both be set for column "
                 + column.getName());
         }
         if (hasValues && (column.isPartOfKey() || foreignKey)) {
-            throw new ColumnConfigurationException("Value distribution is not supported on key or foreign-key column "
+            throw new ColumnConfigurationException("Value share distribution is not supported on key or foreign-key column "
                 + column.getName());
         }
         validateRegexDatatype(column);
-        ColumnValueDistribution valueDistribution = ColumnValueDistribution.from(column);
+        ColumnValueShareDistribution valueShareDistribution = ColumnValueShareDistribution.from(column);
         validateFunctionDistribution(column, foreignKey);
         if (column.getDatatype() == ColumnDatatype.STRING && column.getFunctionDistribution() != null
             && column.getNumberOfUniqueValues() <= 0) {
             throw new ColumnConfigurationException("String function distribution requires a positive numberOfUniqueValues for column "
                 + column.getName());
         }
-        return valueDistribution;
+        return valueShareDistribution;
     }
 
     /**

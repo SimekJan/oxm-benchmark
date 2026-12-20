@@ -1,7 +1,7 @@
 package cz.cuni.mff.simekjan.application.column;
 
 import cz.cuni.mff.simekjan.model.ColumnDatatype;
-import cz.cuni.mff.simekjan.model.ValueDistributionInner;
+import cz.cuni.mff.simekjan.model.ValueShareDistributionInner;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -17,33 +17,33 @@ import java.util.regex.PatternSyntaxException;
 /**
  * An immutable, validated distribution of typed column values.
  */
-public final class ColumnValueDistribution {
+public final class ColumnValueShareDistribution {
     private record Entry(Object value, long upperBound) {
     }
 
     private final List<Entry> entries;
     private final long total;
 
-    private ColumnValueDistribution(List<Entry> entries, long total) {
+    private ColumnValueShareDistribution(List<Entry> entries, long total) {
         this.entries = List.copyOf(entries);
         this.total = total;
     }
 
-    public static Map<String, Integer> toMap(List<ValueDistributionInner> values) {
+    public static Map<String, Integer> toMap(List<ValueShareDistributionInner> values) {
         Map<String, Integer> result = new HashMap<>();
-        for (ValueDistributionInner entry : values) {
+        for (ValueShareDistributionInner entry : values) {
             if (entry == null || entry.getValue() == null || entry.getCount() == null) {
-                throw new ColumnConfigurationException("Each value distribution entry requires a value and count");
+                throw new ColumnConfigurationException("Each value share distribution entry requires a value and count");
             }
             if (result.putIfAbsent(entry.getValue(), entry.getCount()) != null) {
-                throw new ColumnConfigurationException("Duplicate value in value distribution: " + entry.getValue());
+                throw new ColumnConfigurationException("Duplicate value in value share distribution: " + entry.getValue());
             }
         }
         return result;
     }
 
     public static void validate(ColumnEntity column) {
-        Map<String, Integer> values = column.getValueDistribution();
+        Map<String, Integer> values = column.getValueShareDistribution();
         if (values == null || values.isEmpty()) {
             return;
         }
@@ -60,7 +60,7 @@ public final class ColumnValueDistribution {
         long total = 0;
         for (var entry : values.entrySet()) {
             if (entry.getKey() == null || entry.getValue() == null || entry.getValue() < 0) {
-                throw new ColumnConfigurationException("Value distribution requires values and nonnegative counts for column "
+                throw new ColumnConfigurationException("Value share distribution requires values and nonnegative counts for column "
                     + column.getName());
             }
             parse(entry.getKey(), column.getDatatype(), column.getName());
@@ -71,18 +71,18 @@ public final class ColumnValueDistribution {
             try {
                 total = Math.addExact(total, entry.getValue().longValue());
             } catch (ArithmeticException exception) {
-                throw new ColumnConfigurationException("Value distribution total is too large for column " + column.getName());
+                throw new ColumnConfigurationException("Value share distribution total is too large for column " + column.getName());
             }
         }
         if (total == 0) {
-            throw new ColumnConfigurationException("Value distribution requires a positive total count for column "
+            throw new ColumnConfigurationException("Value share distribution requires a positive total count for column "
                 + column.getName());
         }
     }
 
-    public static ColumnValueDistribution from(ColumnEntity column) {
+    public static ColumnValueShareDistribution from(ColumnEntity column) {
         validate(column);
-        Map<String, Integer> values = column.getValueDistribution();
+        Map<String, Integer> values = column.getValueShareDistribution();
         if (values == null || values.isEmpty()) {
             return null;
         }
@@ -95,7 +95,7 @@ public final class ColumnValueDistribution {
                 entries.add(new Entry(parse(entry.getKey(), column.getDatatype(), column.getName()), total));
             }
         }
-        return new ColumnValueDistribution(entries, total);
+        return new ColumnValueShareDistribution(entries, total);
     }
 
     public Object sample(SplittableRandom random) {

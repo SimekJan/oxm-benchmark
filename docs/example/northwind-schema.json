@@ -84,7 +84,7 @@
             "name": "status",
             "datatype": "string",
             "optional": true,
-            "valueDistribution": [
+            "valueShareDistribution": [
               {
                 "value": "Active",
                 "count": 10
@@ -232,7 +232,7 @@
             "name": "category",
             "datatype": "string",
             "optional": true,
-            "valueDistribution": [
+            "valueShareDistribution": [
               {
                 "value": "Beverages",
                 "count": 10

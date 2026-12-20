@@ -3,7 +3,7 @@ package cz.cuni.mff.simekjan.application.relationship.mapper;
 import cz.cuni.mff.simekjan.application.relationship.RelationshipEntity;
 import cz.cuni.mff.simekjan.model.RelationshipDetail;
 import cz.cuni.mff.simekjan.model.RelationshipInfo;
-import cz.cuni.mff.simekjan.model.ValueDistributionInner;
+import cz.cuni.mff.simekjan.model.ValueShareDistributionInner;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 
@@ -39,9 +39,9 @@ public interface RelationshipMapper {
      *
      * @param distribution stored values and counts
      */
-    default List<ValueDistributionInner> toValueDistribution(Map<String, Integer> distribution) {
+    default List<ValueShareDistributionInner> toValueShareDistribution(Map<String, Integer> distribution) {
         return distribution.entrySet().stream()
-            .map(entry -> new ValueDistributionInner().value(entry.getKey()).count(entry.getValue()))
+            .map(entry -> new ValueShareDistributionInner().value(entry.getKey()).count(entry.getValue()))
             .toList();
     }
 }
