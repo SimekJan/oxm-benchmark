@@ -960,7 +960,7 @@ components:
 
     ColumnDatatype:
       type: string
-      enum: [ string, boolean, integer, float, date ]
+      enum: [ string, boolean, integer, float, date, time ]
 
     TableColumnBase:
       description: Specific fields of table.

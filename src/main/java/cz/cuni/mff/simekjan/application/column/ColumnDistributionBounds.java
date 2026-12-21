@@ -3,6 +3,7 @@ package cz.cuni.mff.simekjan.application.column;
 import cz.cuni.mff.simekjan.model.ColumnDatatype;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 
 /**
@@ -21,6 +22,9 @@ public record ColumnDistributionBounds(double min, double max) {
             if (type == ColumnDatatype.DATE) {
                 min = LocalDate.parse(distribution.getMin()).toEpochDay();
                 max = LocalDate.parse(distribution.getMax()).toEpochDay();
+            } else if (type == ColumnDatatype.TIME) {
+                min = LocalTime.parse(distribution.getMin()).toNanoOfDay();
+                max = LocalTime.parse(distribution.getMax()).toNanoOfDay();
             } else if (type == ColumnDatatype.INTEGER || type == ColumnDatatype.FLOAT) {
                 min = Double.parseDouble(distribution.getMin());
                 max = Double.parseDouble(distribution.getMax());

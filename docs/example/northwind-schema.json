@@ -185,6 +185,16 @@
             "optional": true
           },
           {
+            "name": "OrderTime",
+            "datatype": "time",
+            "functionDistribution": {
+              "distribution": "normal",
+              "min": "00:00:00",
+              "max": "23:59:59.999999999"
+            },
+            "optional": true
+          },
+          {
             "name": "employee_id",
             "datatype": "integer",
             "optional": true

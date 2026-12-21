@@ -15,6 +15,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,7 +70,9 @@ public class JsonExporter implements DataExporter {
                         Object value = row.get(columnIndex);
                         record.put(
                             data.columns().get(columnIndex),
-                            value instanceof LocalDate date ? date.toString() : value
+                            value instanceof LocalDate date ? date.toString()
+                                : value instanceof LocalTime time ? time.toString()
+                                : value
                         );
                     }
                     objectMapper.writeValue(generator, record);

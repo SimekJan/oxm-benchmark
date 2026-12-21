@@ -394,7 +394,7 @@ public class DatasetGenerator {
                 ? dataProvider.generateStringType()
                 : dataProvider.generateStringType(regexPattern);
             case BOOLEAN -> dataProvider.generateBooleanType();
-            case INTEGER, FLOAT -> dataProvider.generateNumeric(datatype, distribution);
+            case INTEGER, FLOAT, TIME -> dataProvider.generateNumeric(datatype, distribution);
             case DATE -> distribution == null
                 ? dataProvider.generateDateType()
                 : dataProvider.generateNumeric(datatype, distribution);

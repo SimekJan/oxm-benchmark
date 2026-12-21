@@ -8,10 +8,11 @@ import cz.cuni.mff.simekjan.model.ColumnFunctionDistribution.StartEnum;
 import cz.cuni.mff.simekjan.model.FunctionDistribution;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.SplittableRandom;
 
 /**
- * Represents a function distribution over numeric values, epoch days, or discrete indices.
+ * Represents a function distribution over numeric values, epoch days, nanoseconds of day, or discrete indices.
  *
  * @param distribution the function distribution to use for generating values
  * @param min          the minimum value of the distribution
@@ -37,6 +38,10 @@ record NumericDistribution(FunctionDistribution distribution, double min, double
             DEFAULT_NORMAL_DEVIATION);
     private static final NumericDistribution DEFAULT_FLOAT =
         new NumericDistribution(FunctionDistribution.UNIFORM, 0, Math.nextDown(1_000F), StartEnum.MIN,
+            DEFAULT_EXPONENTIAL_RATE, DEFAULT_LOGARITHMIC_BASE, DEFAULT_NORMAL_MEAN,
+            DEFAULT_NORMAL_DEVIATION);
+    private static final NumericDistribution DEFAULT_TIME =
+        new NumericDistribution(FunctionDistribution.UNIFORM, 0, LocalTime.MAX.toNanoOfDay(), StartEnum.MIN,
             DEFAULT_EXPONENTIAL_RATE, DEFAULT_LOGARITHMIC_BASE, DEFAULT_NORMAL_MEAN,
             DEFAULT_NORMAL_DEVIATION);
 
@@ -65,6 +70,7 @@ record NumericDistribution(FunctionDistribution distribution, double min, double
         return switch (datatype) {
             case INTEGER -> DEFAULT_INTEGER;
             case FLOAT -> DEFAULT_FLOAT;
+            case TIME -> DEFAULT_TIME;
             default -> throw new IllegalArgumentException("Unsupported numeric datatype: " + datatype);
         };
     }
@@ -77,11 +83,15 @@ record NumericDistribution(FunctionDistribution distribution, double min, double
      * @return a randomly generated value based on the distribution and datatype
      */
     Object generate(SplittableRandom random, ColumnDatatype datatype) {
-        if (datatype == ColumnDatatype.INTEGER || datatype == ColumnDatatype.DATE) {
+        if (datatype == ColumnDatatype.INTEGER || datatype == ColumnDatatype.DATE || datatype == ColumnDatatype.TIME) {
             long first = (long) min;
             long count = (long) max - first + 1;
             long result = first + sampleOffset(random, count);
-            return datatype == ColumnDatatype.DATE ? LocalDate.ofEpochDay(result) : (int) result;
+            return switch (datatype) {
+                case DATE -> LocalDate.ofEpochDay(result);
+                case TIME -> LocalTime.ofNanoOfDay(result);
+                default -> (int) result;
+            };
         }
 
         if (datatype != ColumnDatatype.FLOAT) {

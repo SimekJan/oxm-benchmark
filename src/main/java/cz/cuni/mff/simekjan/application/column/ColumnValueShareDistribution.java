@@ -4,6 +4,7 @@ import cz.cuni.mff.simekjan.model.ColumnDatatype;
 import cz.cuni.mff.simekjan.model.ValueShareDistributionInner;
 
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -132,6 +133,7 @@ public final class ColumnValueShareDistribution {
                     yield number;
                 }
                 case DATE -> LocalDate.parse(value);
+                case TIME -> LocalTime.parse(value);
             };
         } catch (IllegalArgumentException | DateTimeParseException exception) {
             throw new ColumnConfigurationException("Invalid " + datatype + " value for column " + columnName
