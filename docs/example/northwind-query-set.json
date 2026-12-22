@@ -90,6 +90,56 @@
       "name": "Query18_map_reduce.sql",
       "format": ".sql",
       "content": "SELECT s.supplier_id, s.company_name, COUNT(p.product_id) FROM suppliers s JOIN products p ON p.supplier_id = s.supplier_id GROUP BY s.supplier_id, s.company_name;"
+    },
+    {
+      "name": "C_Query1_filter_max.sql",
+      "format": ".sql",
+      "content": "SELECT p.category, MAX(p.unit_price) FROM products p WHERE p.product_name LIKE CONCAT(:startingLetter, '%') GROUP BY p.category;"
+    },
+    {
+      "name": "C_Query2_join_sort.sql",
+      "format": ".sql",
+      "content": "SELECT o.order_id, e.first_name, e.last_name FROM employees e JOIN orders o ON o.employee_id = e.employee_id ORDER BY e.last_name, e.first_name;"
+    },
+    {
+      "name": "C_Query3_group_by_sort_join.sql",
+      "format": ".sql",
+      "content": "SELECT c.customer_id, c.company_name, COUNT(o.order_id) FROM customers c LEFT JOIN orders o ON o.customer_id = c.customer_id GROUP BY c.customer_id, c.company_name ORDER BY COUNT(o.order_id) DESC;"
+    },
+    {
+      "name": "C_Query4_group_by_having_sort.sql",
+      "format": ".sql",
+      "content": "SELECT e.first_name, e.last_name, COUNT(o.order_id) FROM employees e JOIN orders o ON o.employee_id = e.employee_id GROUP BY e.employee_id, e.first_name, e.last_name HAVING COUNT(o.order_id) > 1 ORDER BY COUNT(o.order_id) DESC;"
+    },
+    {
+      "name": "C_Query5_filter_join.sql",
+      "format": ".sql",
+      "content": "SELECT s.company_name, p.product_name FROM suppliers s JOIN products p ON p.supplier_id = s.supplier_id WHERE s.city LIKE CONCAT(:startingLetter, '%') AND p.category = :category;"
+    },
+    {
+      "name": "C_Query6_range_count.sql",
+      "format": ".sql",
+      "content": "SELECT p.category, COUNT(p.product_id) FROM products p WHERE p.unit_price BETWEEN :priceMin AND :priceMax GROUP BY p.category;"
+    },
+    {
+      "name": "C_Query7_multi_filter.sql",
+      "format": ".sql",
+      "content": "SELECT e.first_name, e.last_name FROM employees e WHERE e.first_name LIKE CONCAT(:firstNamePrefix, '%') AND e.last_name LIKE CONCAT(:lastNamePrefix, '%') AND e.city = :city AND e.birth_date <= :birthDate AND e.hire_date >= :hireDate;"
+    },
+    {
+      "name": "C_Query8_multi_join.sql",
+      "format": ".sql",
+      "content": "SELECT c.company_name, e.first_name, o.order_date, p.product_name, s.company_name FROM suppliers s JOIN products p ON p.supplier_id = s.supplier_id JOIN order_product_relationships op ON op.products_to_product_id = p.product_id JOIN orders o ON o.order_id = op.orders_from_order_id JOIN employees e ON e.employee_id = o.employee_id JOIN customers c ON c.customer_id = o.customer_id WHERE s.company_name = 'BluePeak Industries' AND p.product_name = 'Steel Plate' AND e.first_name = 'Jeffrey' AND c.company_name = 'StoneBridge';"
+    },
+    {
+      "name": "C_Query9_subquery.sql",
+      "format": ".sql",
+      "content": "SELECT p.product_name FROM products p WHERE p.unit_price <= (SELECT AVG(p2.unit_price) FROM products p2);"
+    },
+    {
+      "name": "C_Query10_employee_report.sql",
+      "format": ".sql",
+      "content": "SELECT e.employee_id, e.first_name, e.last_name, (SELECT COUNT(*) FROM orders o WHERE o.employee_id = e.employee_id), (SELECT SUM(p.unit_price) FROM orders o JOIN order_product_relationships op ON op.orders_from_order_id = o.order_id JOIN products p ON p.product_id = op.products_to_product_id WHERE o.employee_id = e.employee_id), (SELECT COUNT(*) FROM employees s WHERE s.reports_to = e.employee_id), EXTRACT(YEAR FROM AGE(CAST(:today AS DATE), e.hire_date)), EXTRACT(YEAR FROM AGE(CAST(:today AS DATE), e.birth_date)) FROM employees e;"
     }
   ]
 }
