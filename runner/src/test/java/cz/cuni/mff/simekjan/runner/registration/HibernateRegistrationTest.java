@@ -36,7 +36,7 @@ class HibernateRegistrationTest {
             assertEquals(Set.of("Customer", "CustomerDetail", "Employee", "Order", "Product", "Supplier"), entities);
             assertTrue(registration.mappedClasses().stream()
                 .allMatch(entity -> entity.getName().startsWith("dataset.fixture.hibernate.entities.")));
-            assertEquals(18, registration.queries().size());
+            assertEquals(28, registration.queries().size());
             assertEquals(0, registration.failures().size());
         }
     }

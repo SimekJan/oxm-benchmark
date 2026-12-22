@@ -24,6 +24,7 @@ public class Order implements java.io.Serializable {
     @Column(name = "order_id")
     private Long orderId;
 
+    @Column(name = "order_date")
     private LocalDate orderDate;
 
     @ManyToOne(fetch = FetchType.LAZY)

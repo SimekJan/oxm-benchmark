@@ -1,9 +1,9 @@
 package cz.cuni.mff.simekjan.runner.config;
 
-import dataset.northwind.hibernate.queries.Query01_select_indexed;
-import dataset.northwind.hibernate.queries.Query02_select_non_indexed;
-import dataset.northwind.hibernate.queries.Query03_range_query_indexed;
-import dataset.northwind.hibernate.queries.Query04_range_query_non_indexed;
+import dataset.northwind.hibernate.queries.basic.Query01_select_indexed;
+import dataset.northwind.hibernate.queries.basic.Query02_select_non_indexed;
+import dataset.northwind.hibernate.queries.basic.Query03_range_query_indexed;
+import dataset.northwind.hibernate.queries.basic.Query04_range_query_non_indexed;
 import dataset.northwind.params.Q1_Params;
 import dataset.northwind.params.Q2_Params;
 import dataset.northwind.params.Q3_Params;

@@ -38,9 +38,14 @@ class MongoRegistrationTest {
             assertTrue(registration.mappedClasses().stream()
                 .allMatch(entity -> entity.getName().startsWith("dataset.fixture.mongo.entities.")));
             var queries = registration.queries();
-            assertEquals(18, queries.size());
-            assertEquals(java.util.stream.IntStream.rangeClosed(1, 18)
-                .mapToObj(i -> "Q" + i).collect(Collectors.toSet()),
+            assertEquals(28, queries.size());
+            var expectedIds = java.util.stream.IntStream.rangeClosed(1, 18)
+                .mapToObj(i -> "Q" + i)
+                .collect(Collectors.toSet());
+            expectedIds.addAll(java.util.stream.IntStream.rangeClosed(1, 10)
+                .mapToObj(i -> "CQ" + i)
+                .collect(Collectors.toSet()));
+            assertEquals(expectedIds,
                 queries.stream().map(Query::id).collect(Collectors.toSet()));
             assertEquals(0, registration.failures().size());
         }

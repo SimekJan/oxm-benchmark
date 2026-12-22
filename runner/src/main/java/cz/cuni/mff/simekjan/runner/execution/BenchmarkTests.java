@@ -1,6 +1,7 @@
 package cz.cuni.mff.simekjan.runner.execution;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import cz.cuni.mff.simekjan.runner.api.Query;
 import cz.cuni.mff.simekjan.runner.backend.BackendRegistry;
 import cz.cuni.mff.simekjan.runner.config.ParameterLoader;
@@ -86,7 +87,7 @@ public final class BenchmarkTests {
         try {
             if (outputDir != null) {
                 Files.createDirectories(outputDir);
-                new ObjectMapper().writerWithDefaultPrettyPrinter()
+                new ObjectMapper().registerModule(new JavaTimeModule()).writerWithDefaultPrettyPrinter()
                     .writeValue(outputDir.resolve("timings.json").toFile(), new TimingReport(measurements));
             }
         } catch (Exception e) {

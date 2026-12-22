@@ -1,7 +1,7 @@
 package cz.cuni.mff.simekjan.runner.execution;
 
-import dataset.northwind.hibernate.queries.Query01_select_indexed;
-import dataset.northwind.hibernate.queries.Query07_join_indexed;
+import dataset.northwind.hibernate.queries.basic.Query01_select_indexed;
+import dataset.northwind.hibernate.queries.basic.Query07_join_indexed;
 import dataset.northwind.params.Q1_Params;
 import cz.cuni.mff.simekjan.runner.api.NoParams;
 import cz.cuni.mff.simekjan.runner.backend.hibernate.HibernateQuery;

@@ -14,3 +14,19 @@ Q10:
   (supplierIdFrom, supplierIdTo):
     - [ 1, 10 ]
     - [ 2, 20 ]
+CQ1:
+  productNameStartingLetter: S
+CQ5:
+  productCategory: Packaging Materials
+  supplierCityStartingLetter: P
+CQ6:
+  (unitPriceFrom, unitPriceTo):
+    - [ 10.0, 15.0 ]
+CQ7:
+  firstNameStartingLetter: B
+  lastNameStartingLetter: M
+  cityName: Prague
+  hireDate: "2018-01-01"
+  birthDate: "1991-01-01"
+CQ10:
+  today: "2026-12-22"

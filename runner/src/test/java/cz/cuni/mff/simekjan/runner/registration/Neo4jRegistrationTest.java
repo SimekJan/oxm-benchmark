@@ -36,7 +36,7 @@ class Neo4jRegistrationTest {
             assertEquals(Set.of("Customer", "CustomerDetail", "Employee", "Order", "Product", "Supplier"), entities);
             assertTrue(registration.mappedClasses().stream()
                 .allMatch(entity -> entity.getName().startsWith("dataset.fixture.neo4j.entities.")));
-            assertEquals(4, registration.queries().size());
+            assertEquals(28, registration.queries().size());
             assertEquals(0, registration.failures().size());
         }
     }
