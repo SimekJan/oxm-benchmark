@@ -1,8 +1,9 @@
 # Column value generation: working design
 
 > **Status:** Proposal for discussion, not current behavior. This temporary
-> design covers ordinary column values, not key or relationship generation.
-> See [column generation options](COLUMN_VALUE_GENERATION.md) for the draft
+> design covers column values, keys, and relationships. Dataset-wide
+> uniqueness is a future extension. See
+> [column generation options](COLUMN_VALUE_GENERATION.md) for the draft
 > strategy concepts.
 
 ## Main idea
@@ -87,6 +88,85 @@ Whole-column guarantees, such as exact counts, must hold across all batches.
 Prepared plans must support concurrent generation without changing those
 guarantees or making results depend on worker scheduling.
 
+## Column and relationship generation
+
+The proposed generator prepares column and relationship plans before workers
+start. Workers use the same plans to generate table rows and, for many-to-many
+relationships, a separate relationship table.
+
+```mermaid
+flowchart TD
+    Settings["Column and relationship settings"] --> Check["Validate definitions and feasibility"]
+    Check --> ColumnPlan["Prepare column value plans"]
+    Check --> RelPlan["Prepare relationship plans"]
+    ColumnPlan --> Workers["Parallel workers"]
+    RelPlan --> Workers
+    Workers --> Tables["Generated tables"]
+    Workers --> JoinTables["Many-to-many relationship tables"]
+```
+
+### Column values and unique keys
+
+A column plan maps a row number to a position in the column's value pool, then
+maps that position to a valid value. The position-to-value mapping is stable and
+one-to-one: the same position always gives the same value, and different
+positions give different values.
+
+```mermaid
+flowchart LR
+    Row["Column row number"] --> Choose["Choose value position"]
+    Choose --> Map["Deterministic position-to-value mapping"]
+    Map --> Value["Generated value"]
+```
+
+For a unique column or ID, the plan must give every row a distinct position.
+For a non-unique column, a distribution can choose the same position for
+multiple rows. The mapping must have enough valid values for the datatype and
+column constraints. Whether the configured number of unique values guarantees
+that every pool value appears remains open.
+
+### Relationships and foreign keys
+
+A relationship plan selects a **referenced row**, not just a value from the
+referenced column's pool: a pool value might not occur in any generated row.
+It then uses the referenced column's complete row-to-value plan to obtain the
+key, ensuring the foreign key is actually present in the referenced column.
+
+```mermaid
+flowchart LR
+    Source["Source row"] --> Select["Distribution selects target position"]
+    Select --> Order{"Ordering"}
+    Order -->|"Ordered: default"| Target["Referenced row number"]
+    Order -->|"Shuffled"| Permute["Shared deterministic permutation"]
+    Permute --> Target
+    Target --> TargetPlan["Referenced column's value plan"]
+    TargetPlan --> FK["Referenced key value"]
+```
+
+Ordered selection applies the distribution directly to referenced row
+positions. Shuffled selection permutes the positions before looking up rows,
+scattering which rows receive the distribution's emphasis. The user chooses
+the mode; ordered is the default.
+
+For example, 100 employees can each have an ID produced by a deterministic
+row-to-UUID mapping. For 70 employee details in a one-to-one relationship,
+select 70 distinct employee rows, optionally using a permutation to scatter
+them, then apply that same employee ID mapping. A many-to-one relationship may
+select the same referenced row multiple times, using a configured distribution.
+
+A many-to-many relationship similarly selects referenced rows and resolves
+their keys, but writes key pairs to an extra relationship table. Link-count
+constraints apply to **one side only**; link counts on the other side are
+consequences, not separately guaranteed. Link-count distribution and
+selection of the opposite rows are distinct settings. The user can configure
+duplicate-pair and self-link rules, with sensible defaults to be decided.
+
+Before generation, checks must reject impossible requirements, such as more
+distinct links than eligible targets, a required reference to an empty table,
+or insufficient valid values for a unique column. Shared row ordering, seed,
+mapping and permutation parameters, and algorithm versions must be consistent
+across workers so results do not depend on batch scheduling.
+
 ## Extensibility and discovery
 
 The capability API should describe settings in a form the frontend can render
@@ -115,4 +195,7 @@ should be taken as proof that all five concepts are implemented.
 - When exact counts leave rows unassigned, should the default baseline be
   implicit or must the user configure a baseline?
 - What do uniqueness and `numberOfUniqueValues` guarantee when strategies
-  are combined?
+  are combined? Does the configured number define a pool or guarantee that all
+  values appear?
+- What should the defaults be for duplicate pairs and self-links, and how
+  should composite keys be handled?
